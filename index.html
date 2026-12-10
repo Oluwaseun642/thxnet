@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THXNET - Community Network</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif}
+body{margin:0;background:#FFF0F5;color:#222}
+header{background:#FF2E88;color:white;padding:16px;text-align:center;font-weight:900;font-size:24px;letter-spacing:1px}
+.tabs{display:flex;gap:8px;padding:12px}
+.tabs button{flex:1;padding:12px;border-radius:20px;border:2px solid #FF2E88;background:white;color:#FF2E88;font-weight:800;cursor:pointer}
+.tabs button.active{background:#FF2E88;color:white}
+.card{background:white;margin:12px;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.08)}
+input,select{width:100%;padding:12px;margin:6px 0;border:1.5px solid #FFB6D1;border-radius:12px}
+.btn{width:100%;padding:14px;background:#FF2E88;color:white;border:none;border-radius:20px;font-weight:900;cursor:pointer;margin-top:8px}
+.btn-white{background:white;color:#FF2E88;border:2px solid #FF2E88}
+.small{font-size:13px;color:#666}
+.green{color:green;font-weight:700}
+.pink{color:#FF2E88;font-weight:800}
+.hidden{display:none}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px;border-top:1px solid #eee}
+.bottom button{border:none;background:none;font-weight:700;color:#FF2E88;cursor:pointer}
+.wallet{background:#FF2E88;color:white;border-radius:16px;padding:16px}
+.wallet2{background:white;color:#222;border:2px solid #FF2E88;border-radius:16px;padding:16px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>THXNET</header>
+
+<!-- LOGIN / SIGNUP TOGGLE - ALWAYS ACTIVE -->
+<div class="tabs">
+<button id="tabLogin" class="active" onclick="showAuth('login')">Login</button>
+<button id="tabSignup" onclick="showAuth('signup')">Sign Up</button>
+</div>
+
+<!-- LOGIN -->
+<div id="authLogin" class="card">
+<h2>Welcome Back!</h2>
+<p class="small">Log in to continue to THXNET</p>
+<label>Phone Number or Email</label>
+<input id="loginPhone" placeholder="+234 / +1 / +44 or email@example.com">
+<label>Password</label>
+<input type="password" placeholder="********">
+<label>Verification Code - Sent to phone every login</label>
+<div style="display:flex;gap:8px"><input id="loginCode" placeholder="123456"><button class="btn" style="width:120px" onclick="alert('REAL code will be sent via Termii SMS to your phone - connect SUPABASE + TERMII keys in Vercel to activate')">Get Code</button></div>
+<label><input type="checkbox" checked> Use Biometrics - Fingerprint / Face</label>
+<label>Language - All Languages</label>
+<select><option>English</option><option>Pidgin</option><option>Yoruba</option><option>Hausa</option><option>Igbo</option><option>French</option><option>Spanish</option><option>Hindi</option><option>Portuguese</option><option>All Languages</option></select>
+<button class="btn" onclick="showPage('home')">Continue</button>
+<p class="small">By continuing you agree to Terms & Privacy. No Ads. No Porn.</p>
+</div>
+
+<!-- SIGNUP - NIN+FACE ONCE ONLY -->
+<div id="authSignup" class="card hidden">
+<h2>Create Profile</h2>
+<p class="small">NIN + Face asked ONCE ONLY here, never in Login</p>
+<label>Profile Photo</label><input type="file">
+<label>Full Name</label><input placeholder="Haffar">
+<label>Username</label><input placeholder="@haffar">
+<label>Phone</label><input placeholder="+234...">
+<label>Email</label><input placeholder="you@gmail.com">
+<label>Location - Anywhere in the world</label>
+<select><option>Anywhere</option><option>Nigeria</option><option>Ghana</option><option>UK</option><option>USA</option><option>India</option><option>Kenya</option><option>All Countries</option></select>
+<label>Are you?</label>
+<select><option>Buyer</option><option>Seller</option><option>Both - Buyer + Seller</option></select>
+<label>Family Group (Optional) - Max 5, Free, 20% fee, 1hr/session</label>
+<input placeholder="Add Mama, Brother, Sister...">
+<label>NIN Number - 11-digit, 18+ only. Under 18 skip.</label>
+<input placeholder="12345678901">
+<label>Face Verification - ONCE ONLY</label>
+<button class="btn btn-white" onclick="alert('REAL Face scan will open - phone camera')">Start Face Scan</button>
+<button class="btn" onclick="showPage('home')">Create Profile</button>
+</div>
+
+<!-- HOME -->
+<div id="pageHome" class="hidden">
+<div class="card">
+<h3>Your Speed Now: <span class="pink">Fast</span></h3>
+<p>Connected via: <b>Seller Near You</b> • Worldwide Available</p>
+<div style="display:flex;gap:8px">
+<button class="btn" onclick="showPage('sellers')">Find Seller</button>
+<button class="btn btn-white" onclick="alert('Share My Network - Seller Hotspot ON, Buyer Wi-Fi ON')">Share My Network</button>
+</div>
+<div class="tabs" style="padding:12px 0"><button class="active">Near Me</button><button>Worldwide</button></div>
+</div>
+<div class="card">
+<h3>Sellers Near You - REAL</h3>
+<p><b>Ada</b> • Airtel • Fast • 500MB ₦150 • ⭐ 4.8 • <span class="green">Online • Wi-Fi ON • Data ON</span></p>
+<button class="btn" onclick="alert('REAL trade: Buyer pays, THXNET takes 10%, Seller gets 90%, Bot gives Hotspot password after payment')">Buy Now - 500MB ₦150</button>
+<p class="small">THXNET Price Bot: MTN 1GB ₦500 → THXNET 1GB ₦360 (20% cheaper) • You like price? 👍 👎</p>
+</div>
+<div class="card">
+<h3>Family Group - 5 Members - Free</h3>
+<p>Mama • Brother • Sister • Cousin • Uncle • <span class="pink">Family Worldwide • Fee 20% • 1hr/session</span></p>
+<button class="btn btn-white">View Group</button>
+</div>
+</div>
+
+<!-- FIND SELLERS -->
+<div id="pageSellers" class="hidden">
+<div class="card"><h3>Find Sellers</h3><p>Filter: Near Me | Fastest | Cheapest | Highest Rated</p><p class="small">If Location OFF: We use SIM Registration Location + Network Location. No precise GPS needed. Or use Website Only.</p></div>
+<div class="card"><p><b>Chioma</b> • MTN • 1GB ₦250 • ⭐ 4.9 • <span class="green">Online</span></p><button class="btn">Buy 1GB</button></div>
+<div class="card"><p><b>Musa</b> • Glo • 500MB ₦150 • ⭐ 4.7 • <span class="green">Online</span></p><button class="btn">Buy 500MB</button></div>
+</div>
+
+<!-- WALLET -->
+<div id="pageWallet" class="hidden">
+<div class="card"><h3>Wallet - All Currencies</h3>
+<select><option>₦ Naira</option><option>$ Dollar</option><option>€ Euro</option><option>₵ Cedi</option><option>£ Pound</option></select>
+<div class="wallet"><p>Daily Earnings Wallet - Auto Withdraw to OPay ON</p><h2>₦124,500.00</h2><p>Today +₦2,400 • Available now</p><button class="btn btn-white">Withdraw</button></div>
+<div class="wallet2"><p>🔒 Premium Vault Wallet - LOCKED • Owner manual withdraw only • Auto-withdraw NO touch</p><h2>$1,820.00</h2><p>Premium money safe here</p></div>
+<p class="small">Transactions: Auto Withdraw to OPay -₦5,000 • Daily +₦2,400 • Premium Vault +$500</p>
+</div>
+</div>
+
+<!-- PROFILE -->
+<div id="pageProfile" class="hidden">
+<div class="card"><h3>Haffar • @haffar • OWNER</h3><p>Lagos • Anywhere • THX PRO • Trusted Seller ⭐ 4.8</p><p>Wallet ₦1,200 • Friends 45 • My Sessions: 1GB - ₦250 - 30 mins</p><p>Hotspot Password: ******** (Only you + bot see am)</p><button class="btn">Admin Dashboard - Owner Only</button></div>
+<div class="card"><h3>Settings</h3><p>• Change App Icon (Premium) • Change Hotspot Password • Notifications 30-15-5-2 mins • Language All • Privacy • Devices - Logged in everywhere, Log out others with code • Location - For faster sellers nearby • Help / Report • Delete Account • Version THXNET v1.4.2</p></div>
+<div class="card"><h3>Help & Maintenance Bot</h3><p>Bot speaks your language, reports to owner in English/Pidgin only. If bot no know: "We're working on your requests... thanks for cooperation while you wait for an answer. THX you"</p><button class="btn btn-white" onclick="alert('Bot will translate your message to English/Pidgin for owner, and owner reply back to your language')">Chat with Bot</button></div>
+</div>
+
+<div style="height:70px"></div>
+<div class="bottom">
+<button onclick="showPage('home')">Home</button>
+<button onclick="showPage('sellers')">Find Sellers</button>
+<button onclick="showPage('wallet')">Wallet</button>
+<button onclick="showPage('profile')">Profile</button>
+</div>
+
+<script>
+function showAuth(t){
+  document.getElementById('authLogin').classList.toggle('hidden', t!=='login');
+  document.getElementById('authSignup').classList.toggle('hidden', t!=='signup');
+  document.getElementById('tabLogin').classList.toggle('active', t==='login');
+  document.getElementById('tabSignup').classList.toggle('active', t==='signup');
+}
+function showPage(p){
+  ['home','sellers','wallet','profile'].forEach(x=>document.getElementById('page'+x.charAt(0).toUpperCase()+x.slice(1)).classList.add('hidden'));
+  document.getElementById('page'+p.charAt(0).toUpperCase()+p.slice(1)).classList.remove('hidden');
+  document.getElementById('authLogin').classList.add('hidden');
+  document.getElementById('authSignup').classList.add('hidden');
+}
+</script>
+</body>
+</html>
