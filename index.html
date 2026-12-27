@@ -1,82 +1,347 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>THXNET - Thanks For The Network</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THXNET</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:sans-serif;margin:0;background:#fff;color:#000}
-header{background:#FF2E88;color:#fff;padding:16px;text-align:center;font-weight:900;font-size:22px}
-.box{padding:16px}
-button{background:#FF2E88;color:#fff;border:0;padding:12px 16px;border-radius:20px;font-weight:700;width:100%;margin:6px 0}
-input{width:100%;padding:12px;margin:6px 0;border:1px solid #FF2E88;border-radius:12px;box-sizing:border-box}
-.card{border:1px solid #FF2E88;border-radius:16px;padding:14px;margin:10px 0}
-.small{font-size:13px;color:#555}
-.hidden{display:none}
+*{box-sizing:border-box;font-family:Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--pink:#ec4899;--hot:#db2777;--soft:#fdf2f8;--card:rgba(255,255,255,.78);--text:#24131d;--muted:#7c6472;--line:rgba(236,72,153,.18)}
+body.dark{--soft:#160a12;--card:rgba(45,20,35,.82);--text:#fff5fa;--muted:#d8b7c9;--line:rgba(244,114,182,.25)}
+body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(circle at 0 0,#fbcfe8 0,transparent 34%),radial-gradient(circle at 100% 18%,#f9a8d4 0,transparent 30%),radial-gradient(circle at 15% 100%,#fbcfe8 0,transparent 35%),var(--soft);overflow-x:hidden;transition:.3s}
+body:before,body:after{content:"";position:fixed;inset:-20%;pointer-events:none;background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2px),radial-gradient(circle,#f472b6 0 2px,transparent 3px),radial-gradient(circle,#fbcfe8 0 3px,transparent 4px);background-size:90px 90px,140px 140px,190px 190px;opacity:.55;animation:floatSpark 14s linear infinite}
+body:after{animation-duration:22s;animation-direction:reverse;opacity:.35}
+@keyframes floatSpark{from{transform:translateY(0) rotate(0)}to{transform:translateY(-90px) rotate(2deg)}}
+.splatter{position:fixed;width:230px;height:230px;border-radius:46% 54% 63% 37%/48% 42% 58% 52%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.9),rgba(244,114,182,.45) 38%,rgba(219,39,119,.16) 68%,transparent 72%);filter:blur(1px);pointer-events:none;animation:blob 8s ease-in-out infinite alternate}
+.s1{top:-80px;left:-80px}.s2{right:-90px;top:34%;animation-delay:1.5s}.s3{left:-100px;bottom:-70px;animation-delay:3s}
+@keyframes blob{from{transform:translateY(0) rotate(0) scale(1)}to{transform:translateY(28px) rotate(12deg) scale(1.08)}}
+.wrap{position:relative;z-index:2;max-width:480px;margin:auto;padding:22px 18px 118px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.brand{font-size:27px;font-weight:950;letter-spacing:-1px}
+.brand i{color:var(--pink);font-style:normal}
+.brand span{background:linear-gradient(90deg,#111827,var(--pink));-webkit-background-clip:text;color:transparent}
+body.dark .brand span{background:linear-gradient(90deg,#fff,var(--pink));-webkit-background-clip:text;color:transparent}
+.icons{display:flex;gap:10px;align-items:center}
+.iconBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px;backdrop-filter:blur(14px)}
+.heroLogo{text-align:center;margin:18px 0 22px}
+.heroLogo h1{font-size:48px;margin:0;letter-spacing:-2px}
+.heroLogo h1 span{color:var(--pink)}
+.heroLogo p{color:var(--muted);margin:5px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:23px;box-shadow:0 22px 55px rgba(219,39,119,.16);backdrop-filter:blur(18px)}
+h2{margin:0 0 8px;font-size:26px}
+p{color:var(--muted);line-height:1.5}
+label{display:block;margin:16px 0 7px;font-weight:800}
+input{width:100%;padding:15px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.72);color:#24131d;font-size:16px;outline:none}
+body.dark input{background:rgba(255,255,255,.09);color:#fff}
+input:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(236,72,153,.14)}
+button{cursor:pointer}
+.mainBtn{width:100%;padding:16px;margin-top:18px;border:0;border-radius:17px;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-size:16px;font-weight:950;box-shadow:0 14px 28px rgba(219,39,119,.28)}
+.mainBtn:disabled{opacity:.55}
+.secondary{width:100%;padding:15px;margin-top:12px;border:1px solid var(--line);border-radius:17px;background:var(--card);color:var(--text);font-weight:900}
+.msg{min-height:22px;margin-top:14px;color:var(--hot);font-size:14px;line-height:1.4;font-weight:700}
+.hidden{display:none!important}
+.code{font-size:29px;letter-spacing:8px;text-align:center;font-weight:950}
+.hello{font-size:29px;font-weight:950;margin:4px 0}
+.phone{color:var(--muted);margin-bottom:20px}
+.badge{display:inline-block;background:#fce7f3;color:#be185d;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:950}
+.owner{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#451a03}
+.deal{position:relative;overflow:hidden;border-radius:28px;padding:24px;color:#fff;background:linear-gradient(135deg,#f9a8d4,#c026d3 55%,#86198f);box-shadow:0 24px 50px rgba(192,38,211,.28);margin-bottom:16px}
+.deal:after{content:"📶";position:absolute;right:18px;bottom:8px;font-size:76px;filter:drop-shadow(0 0 18px #fff);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08) rotate(-3deg)}}
+.deal h3{font-size:25px;margin:0 0 7px;max-width:75%}
+.deal p{color:#fff;max-width:72%}
+.shop{border:0;background:#fff;color:#be185d;padding:11px 16px;border-radius:999px;font-weight:950}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.balance{min-height:168px}
+.balance .emoji{font-size:31px}
+.balance small{display:block;color:var(--muted);margin-top:18px}
+.balance strong{display:block;font-size:29px;margin:5px 0 13px;letter-spacing:-1px}
+.mini{border:0;border-radius:999px;background:linear-gradient(135deg,#f472b6,#ec4899);color:#fff;padding:10px 17px;font-weight:950}
+.sectionHead{display:flex;justify-content:space-between;align-items:center;margin:26px 2px 13px}
+.sectionHead h3{margin:0;font-size:22px}
+.sectionHead span{color:var(--pink);font-weight:900;font-size:14px}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.action{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:21px;padding:16px 5px 13px;font-weight:850;font-size:12px;backdrop-filter:blur(14px)}
+.action span{display:block;font-size:29px;margin-bottom:8px}
+.bottomNav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:16px;width:min(444px,calc(100% - 28px));display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:28px;padding:10px 8px;box-shadow:0 20px 45px rgba(0,0,0,.16);backdrop-filter:blur(20px)}
+body.dark .bottomNav{background:rgba(38,17,30,.9)}
+.navItem{border:0;background:transparent;color:#6b7280;font-size:11px;font-weight:850}
+.navItem span{display:block;font-size:22px;margin-bottom:3px}
+.navItem.active{color:var(--pink)}
+.plus{width:58px;height:58px;margin:-34px auto 2px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-size:34px;box-shadow:0 15px 30px rgba(219,39,119,.35)}
+.small{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+#ownerTools{position:fixed;z-index:20;right:18px;bottom:104px;display:none;flex-direction:column;align-items:flex-end;gap:10px}
+#previewBtn{border:1px solid rgba(236,72,153,.25);background:rgba(255,255,255,.92);color:#be185d;border-radius:999px;padding:10px 14px;font-weight:950;box-shadow:0 14px 30px rgba(0,0,0,.14)}
+#myGeeBtn{width:64px;height:64px;border:0;border-radius:50%;background:linear-gradient(135deg,#f9a8d4,#db2777);color:#fff;font-size:28px;box-shadow:0 18px 38px rgba(219,39,119,.4);animation:pulse 2.2s ease-in-out infinite}
+#previewBanner{position:fixed;z-index:21;top:12px;left:50%;transform:translateX(-50%);display:none;background:#111827;color:#fff;padding:9px 15px;border-radius:999px;font-size:12px;font-weight:950;box-shadow:0 14px 30px rgba(0,0,0,.22)}
+#myGeePanel{position:fixed;z-index:22;right:16px;bottom:184px;width:min(350px,calc(100% - 32px));display:none;background:rgba(255,255,255,.95);color:#24131d;border:1px solid rgba(236,72,153,.22);border-radius:26px;padding:19px;box-shadow:0 26px 60px rgba(0,0,0,.2);backdrop-filter:blur(18px)}
+#myGeePanel h3{margin:0 0 6px}
+#myGeePanel p{font-size:13px}
+#correctionNote{width:100%;min-height:105px;resize:vertical;border:1px solid rgba(236,72,153,.25);border-radius:16px;padding:13px;font:inherit;outline:none}
+#noteMsg{font-size:13px;color:#be185d;font-weight:800;min-height:18px;margin-top:9px}
 </style>
 </head>
 <body>
-<header>THXNET</header>
-<div class="box" id="loginBox">
-<h2>Welcome Back!</h2>
-<p class="small">Log in to continue to THXNET</p>
-<input id="phone" placeholder="Phone Number OR Email">
-<input id="password" type="password" placeholder="Password">
-<input id="code" placeholder="Verification Code - Gmail / Phone / Biometrics">
-<button onclick="doLogin()">Login</button>
-<p class="small">Owner: Password + Gmail Code OR Phone Code OR Biometrics. Normal users: Code OR Biometrics.</p>
-<p class="small">No account? Press Sign Up below.</p>
-<button onclick="showSignup()">Sign Up</button>
-</div>
+<div class="splatter s1"></div><div class="splatter s2"></div><div class="splatter s3"></div>
+<main class="wrap">
+  <header class="topbar">
+    <div class="brand"><i>✦</i> <span>THXNET</span></div>
+    <div class="icons">
+      <button class="iconBtn" onclick="document.body.classList.toggle('dark')">◐</button>
+      <button class="iconBtn">⌕</button>
+      <button class="iconBtn">🔔</button>
+    </div>
+  </header>
 
-<div class="box hidden" id="signupBox">
-<h2>Create Account</h2>
-<input placeholder="Full Name">
-<input placeholder="Phone Number">
-<input placeholder="Email">
-<input placeholder="Password" type="password">
-<input placeholder="Age">
-<p class="small">NIN + Face asked ONLY ONCE here. Under 18: Face only.</p>
-<button onclick="doSignup()">Create Account</button>
-<button onclick="showLogin()">Back to Login</button>
-</div>
+  <section id="loginBox">
+    <div class="heroLogo"><h1>THX<span>NET</span> ✨</h1><p>Connect. Trade. Grow.</p></div>
+    <div class="card">
+      <h2>Welcome 💗</h2>
+      <p>Enter your email. We go send you 6-digit login code.</p>
+      <label>Email</label>
+      <input id="email" type="email" placeholder="you@gmail.com" autocomplete="email">
+      <button id="sendBtn" class="mainBtn" onclick="sendCode()">Send Login Code</button>
+      <div id="codeArea" class="hidden">
+        <label>6-digit code</label>
+        <input id="code" class="code" inputmode="numeric" maxlength="6" placeholder="000000">
+        <button id="verifyBtn" class="mainBtn" onclick="verifyCode()">Verify and Enter ✨</button>
+        <button class="secondary" onclick="sendCode()">Resend Code</button>
+      </div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+  </section>
 
-<div class="box hidden" id="appBox">
-<h2>Your Speed Now: —</h2>
-<p class="small">Connected via: No seller yet. No fake sellers.</p>
-<button>Find Seller</button>
-<button>Share My Network</button>
-<div class="card">
-<h3>Sellers Near You - REAL</h3>
-<p>No sellers yet. When real sellers go online, dem go show here from Supabase. No fake Ada, Chioma, Musa.</p>
+  <section id="profileBox" class="card hidden">
+    <h2>Set up profile ✨</h2>
+    <p>Tell THXNET small thing about you.</p>
+    <label>Full name</label><input id="fullName" placeholder="Your name">
+    <label>Username</label><input id="username" placeholder="username">
+    <label>Phone number</label><input id="phone" inputmode="tel" placeholder="07000000000">
+    <label>Age</label><input id="age" type="number" min="13" max="120" placeholder="18">
+    <label>Country</label><input id="country" value="Nigeria">
+    <label>State</label><input id="state" placeholder="Lagos">
+    <button id="profileBtn" class="mainBtn" onclick="saveProfile()">Save and Continue 💗</button>
+    <div id="profileMsg" class="msg"></div>
+  </section>
+
+  <section id="homeBox" class="hidden">
+    <span id="roleBadge" class="badge">THXNET HOME</span>
+    <div id="hello" class="hello">Hello</div>
+    <div id="phoneText" class="phone"></div>
+    <div class="deal">
+      <h3>Hotspot & Data Deals 🔥</h3>
+      <p>Beautiful connection, better prices, coming alive step by step.</p>
+      <button class="shop">Shop Now →</button>
+    </div>
+    <div class="grid">
+      <div class="card balance">
+        <div class="emoji">👛</div>
+        <small>Wallet balance</small>
+        <strong id="walletText">₦0</strong>
+        <button class="mini">Top Up</button>
+      </div>
+      <div class="card balance">
+        <div class="emoji">📶</div>
+        <small>Data balance</small>
+        <strong>-- MB</strong>
+        <small>Active plans go show here</small>
+      </div>
+    </div>
+    <div class="sectionHead"><h3>Quick Actions</h3><span>See all</span></div>
+    <div class="actions">
+      <button class="action"><span>📡</span>Hotspot</button>
+      <button class="action"><span>📦</span>Buy Data</button>
+      <button class="action"><span>📱</span>Buy Airtime</button>
+      <button class="action"><span>🎁</span>Refer & Earn</button>
+    </div>
+    <button class="secondary" onclick="logout()">Logout</button>
+    <div class="small">THXNET © 2026 ✨</div>
+  </section>
+</main>
+
+<nav id="bottomNav" class="bottomNav hidden">
+  <button class="navItem active"><span>⌂</span>Home</button>
+  <button class="navItem"><span>▶</span>Play</button>
+  <button class="navItem active"><div class="plus">+</div>Hotspot</button>
+  <button class="navItem"><span>◎</span>Help</button>
+  <button class="navItem"><span>•••</span>More</button>
+</nav>
+
+<div id="previewBanner">👁️ OWNER PREVIEW MODE</div>
+<div id="ownerTools">
+  <button id="previewBtn" onclick="togglePreview()">👁️ User Preview</button>
+  <button id="myGeeBtn" onclick="toggleMyGee()">💬</button>
 </div>
-<div class="card">
-<h3>Wallet - REAL</h3>
-<p>Daily Earnings Wallet: ₦0.00</p>
-<p>Premium Vault Wallet: ₦0.00 - LOCKED</p>
-<p class="small">Real balance from Supabase owner_wallets. No fake ₦124,500. No fake $1,820.</p>
-</div>
-<div class="card">
-<h3>Profile - REAL</h3>
-<p>Name: — | Wallet: ₦0 | Friends: 0 | Sessions: 0</p>
-<p class="small">Hotspot Password: Hidden - Only you + bot see am.</p>
-</div>
-<p class="small">THXNET v2 REAL - Price Bot go fetch REAL provider prices, minus 20%. No hardcoded pricing. No ads. No porn.</p>
-</div>
+<section id="myGeePanel">
+  <h3>MY~GEE 💗</h3>
+  <p>Type correction wey you notice. E go save enter owner reports with current page name.</p>
+  <textarea id="correctionNote" placeholder="Example: Make this button bigger and add more glitter..."></textarea>
+  <button class="mainBtn" onclick="saveCorrection()">Send Correction</button>
+  <div id="noteMsg"></div>
+</section>
 
 <script>
-function doLogin(){
-  // V2 REAL: Check Supabase users table via SUPABASE_URL + SUPABASE_KEY (Publishable)
-  // For now, if phone/email + password entered, show REAL empty app. No fake data.
-  var p=document.getElementById('phone').value;
-  var pw=document.getElementById('password').value;
-  if(!p || !pw){ alert('Enter phone/email + password'); return; }
-  document.getElementById('loginBox').classList.add('hidden');
-  document.getElementById('appBox').classList.remove('hidden');
+const db = supabase.createClient(
+  "https://pcaxavjgygtlvtgabatt.supabase.co",
+  "sb_publishable_1N8w8KVUhzF4nn0thHBxgw_8rkSsoZP"
+);
+let currentUser = null;
+let ownerPreview = false;
+const $ = id => document.getElementById(id);
+
+function show(id){
+  ["loginBox","profileBox","homeBox"].forEach(x =>
+    $(x).classList.toggle("hidden", x !== id)
+  );
+  $("bottomNav").classList.toggle("hidden", id !== "homeBox");
 }
-function showSignup(){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('signupBox').classList.remove('hidden'); }
-function showLogin(){ document.getElementById('signupBox').classList.add('hidden'); document.getElementById('loginBox').classList.remove('hidden'); }
-function doSignup(){ alert('Sign Up go save to Supabase users table. NIN + Face only once.'); showLogin(); }
+
+async function sendCode(){
+  const email = $("email").value.trim().toLowerCase();
+  if(!email){ $("loginMsg").textContent = "Enter your email first."; return; }
+  $("sendBtn").disabled = true;
+  $("loginMsg").textContent = "Sending code... ✨";
+  const { error } = await db.auth.signInWithOtp({
+    email, options:{ shouldCreateUser:true }
+  });
+  $("sendBtn").disabled = false;
+  if(error){ $("loginMsg").textContent = error.message; return; }
+  $("codeArea").classList.remove("hidden");
+  $("loginMsg").textContent = "Code don send. Check inbox and spam 💌";
+  $("code").focus();
+}
+
+async function verifyCode(){
+  const email = $("email").value.trim().toLowerCase();
+  const token = $("code").value.trim();
+  if(token.length !== 6){
+    $("loginMsg").textContent = "Enter complete 6-digit code.";
+    return;
+  }
+  $("verifyBtn").disabled = true;
+  $("loginMsg").textContent = "Checking code... ✨";
+  const { data, error } = await db.auth.verifyOtp({ email, token, type:"email" });
+  $("verifyBtn").disabled = false;
+  if(error){ $("loginMsg").textContent = error.message; return; }
+  currentUser = data.user;
+  await afterLogin();
+}
+
+async function afterLogin(){
+  const { data, error } = await db.from("profiles")
+    .select("*").eq("id", currentUser.id).maybeSingle();
+  if(error){
+    $("loginMsg").textContent = error.message;
+    show("loginBox");
+    return;
+  }
+  if(data) openHome(data);
+  else show("profileBox");
+  checkOwnerTools();
+}
+
+async function saveProfile(){
+  const profile = {
+    id: currentUser.id,
+    email: currentUser.email,
+    full_name: $("fullName").value.trim(),
+    username: $("username").value.trim().toLowerCase().replace(/\s+/g,""),
+    phone: $("phone").value.trim(),
+    age: Number($("age").value),
+    country: $("country").value.trim(),
+    state: $("state").value.trim(),
+    language: "English"
+  };
+  if(!profile.full_name || !profile.username || !profile.phone ||
+     !profile.age || !profile.country || !profile.state){
+    $("profileMsg").textContent = "Fill all the boxes first.";
+    return;
+  }
+  $("profileBtn").disabled = true;
+  $("profileMsg").textContent = "Saving profile... ✨";
+  const { data, error } = await db.from("profiles")
+    .insert(profile).select().single();
+  $("profileBtn").disabled = false;
+  if(error){ $("profileMsg").textContent = error.message; return; }
+  openHome(data);
+}
+
+function openHome(profile){
+  const firstName = (profile.full_name || profile.username || "Friend").split(" ")[0];
+  $("hello").textContent = "Hello, " + firstName;
+  $("phoneText").textContent = profile.phone || ("@" + profile.username);
+  $("walletText").textContent =
+    "₦" + Number(profile.wallet_balance || 0).toLocaleString(undefined,{
+      minimumFractionDigits:2, maximumFractionDigits:2
+    });
+  if(profile.is_owner){
+    $("roleBadge").textContent = "👑 OWNER";
+    $("roleBadge").classList.add("owner");
+  }else{
+    $("roleBadge").textContent = profile.is_premium ? "⭐ PREMIUM" : "THXNET HOME";
+    $("roleBadge").classList.remove("owner");
+  }
+  show("homeBox");
+}
+
+async function logout(){
+  await db.auth.signOut();
+  currentUser = null;
+  $("code").value = "";
+  $("ownerTools").style.display = "none";
+  $("myGeePanel").style.display = "none";
+  show("loginBox");
+}
+
+async function checkOwnerTools(){
+  const { data:{ session } } = await db.auth.getSession();
+  if(!session){
+    $("ownerTools").style.display = "none";
+    return;
+  }
+  const { data:profile } = await db.from("profiles")
+    .select("is_owner").eq("id", session.user.id).maybeSingle();
+  $("ownerTools").style.display =
+    profile && profile.is_owner ? "flex" : "none";
+}
+
+function togglePreview(){
+  ownerPreview = !ownerPreview;
+  $("previewBanner").style.display = ownerPreview ? "block" : "none";
+  $("previewBtn").textContent =
+    ownerPreview ? "👑 Owner Mode" : "👁️ User Preview";
+  $("roleBadge").style.display = ownerPreview ? "none" : "inline-block";
+}
+
+function toggleMyGee(){
+  const panel = $("myGeePanel");
+  panel.style.display = panel.style.display === "block" ? "none" : "block";
+}
+
+async function saveCorrection(){
+  const note = $("correctionNote").value.trim();
+  if(!note){ $("noteMsg").textContent = "Type correction first."; return; }
+  $("noteMsg").textContent = "Sending to MY~GEE... ✨";
+  const page = $("homeBox").classList.contains("hidden")
+    ? "Login/Profile" : "Home";
+  const { error } = await db.from("reports").insert({
+    user_text: "[Owner Preview | " + page + "] " + note,
+    user_lang: "English",
+    status: "pending"
+  });
+  if(error){ $("noteMsg").textContent = error.message; return; }
+  $("correctionNote").value = "";
+  $("noteMsg").textContent = "Correction don save for MY~GEE ✅";
+}
+
+(async function start(){
+  const { data } = await db.auth.getSession();
+  if(data.session){
+    currentUser = data.session.user;
+    await afterLogin();
+  }
+})();
 </script>
 </body>
 </html>
