@@ -1,347 +1,297 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>THXNET</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box;font-family:Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
-:root{--pink:#ec4899;--hot:#db2777;--soft:#fdf2f8;--card:rgba(255,255,255,.78);--text:#24131d;--muted:#7c6472;--line:rgba(236,72,153,.18)}
-body.dark{--soft:#160a12;--card:rgba(45,20,35,.82);--text:#fff5fa;--muted:#d8b7c9;--line:rgba(244,114,182,.25)}
-body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(circle at 0 0,#fbcfe8 0,transparent 34%),radial-gradient(circle at 100% 18%,#f9a8d4 0,transparent 30%),radial-gradient(circle at 15% 100%,#fbcfe8 0,transparent 35%),var(--soft);overflow-x:hidden;transition:.3s}
-body:before,body:after{content:"";position:fixed;inset:-20%;pointer-events:none;background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2px),radial-gradient(circle,#f472b6 0 2px,transparent 3px),radial-gradient(circle,#fbcfe8 0 3px,transparent 4px);background-size:90px 90px,140px 140px,190px 190px;opacity:.55;animation:floatSpark 14s linear infinite}
-body:after{animation-duration:22s;animation-direction:reverse;opacity:.35}
-@keyframes floatSpark{from{transform:translateY(0) rotate(0)}to{transform:translateY(-90px) rotate(2deg)}}
-.splatter{position:fixed;width:230px;height:230px;border-radius:46% 54% 63% 37%/48% 42% 58% 52%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.9),rgba(244,114,182,.45) 38%,rgba(219,39,119,.16) 68%,transparent 72%);filter:blur(1px);pointer-events:none;animation:blob 8s ease-in-out infinite alternate}
-.s1{top:-80px;left:-80px}.s2{right:-90px;top:34%;animation-delay:1.5s}.s3{left:-100px;bottom:-70px;animation-delay:3s}
-@keyframes blob{from{transform:translateY(0) rotate(0) scale(1)}to{transform:translateY(28px) rotate(12deg) scale(1.08)}}
-.wrap{position:relative;z-index:2;max-width:480px;margin:auto;padding:22px 18px 118px}
-.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-.brand{font-size:27px;font-weight:950;letter-spacing:-1px}
-.brand i{color:var(--pink);font-style:normal}
-.brand span{background:linear-gradient(90deg,#111827,var(--pink));-webkit-background-clip:text;color:transparent}
-body.dark .brand span{background:linear-gradient(90deg,#fff,var(--pink));-webkit-background-clip:text;color:transparent}
-.icons{display:flex;gap:10px;align-items:center}
-.iconBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px;backdrop-filter:blur(14px)}
-.heroLogo{text-align:center;margin:18px 0 22px}
-.heroLogo h1{font-size:48px;margin:0;letter-spacing:-2px}
-.heroLogo h1 span{color:var(--pink)}
-.heroLogo p{color:var(--muted);margin:5px 0}
+*{box-sizing:border-box;font-family:Inter,Arial,sans-serif}
+:root{--pink:#ec4899;--hot:#db2777;--bg:#fdf2f8;--card:rgba(255,255,255,.82);--text:#24131d;--muted:#7c6472;--line:rgba(236,72,153,.2)}
+body.dark{--bg:#160a12;--card:rgba(45,20,35,.88);--text:#fff5fa;--muted:#d8b7c9}
+body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(circle at 0 0,#fbcfe8,transparent 35%),radial-gradient(circle at 100% 15%,#f9a8d4,transparent 32%),var(--bg);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:-20%;pointer-events:none;background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2px),radial-gradient(circle,#f472b6 0 2px,transparent 3px);background-size:90px 90px,150px 150px;opacity:.55;animation:float 14s linear infinite}
+@keyframes float{to{transform:translateY(-90px)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.wrap{position:relative;z-index:2;max-width:480px;margin:auto;padding:22px 18px 120px}
+.topbar,.sectionHead{display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:27px;font-weight:950}.brand i{color:var(--pink);font-style:normal}
+.icons{display:flex;gap:9px}.iconBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px}
+.hero{text-align:center;margin:22px 0}.hero h1{font-size:48px;margin:0}.hero span{color:var(--pink)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:23px;box-shadow:0 22px 55px rgba(219,39,119,.16);backdrop-filter:blur(18px)}
-h2{margin:0 0 8px;font-size:26px}
-p{color:var(--muted);line-height:1.5}
-label{display:block;margin:16px 0 7px;font-weight:800}
-input{width:100%;padding:15px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.72);color:#24131d;font-size:16px;outline:none}
-body.dark input{background:rgba(255,255,255,.09);color:#fff}
-input:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(236,72,153,.14)}
-button{cursor:pointer}
-.mainBtn{width:100%;padding:16px;margin-top:18px;border:0;border-radius:17px;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-size:16px;font-weight:950;box-shadow:0 14px 28px rgba(219,39,119,.28)}
-.mainBtn:disabled{opacity:.55}
+p{color:var(--muted);line-height:1.5}label{display:block;margin:16px 0 7px;font-weight:800}
+input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(--line);font-size:16px;outline:none;background:rgba(255,255,255,.8);color:#24131d}
+.mainBtn{width:100%;padding:16px;margin-top:16px;border:0;border-radius:17px;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-weight:950}
 .secondary{width:100%;padding:15px;margin-top:12px;border:1px solid var(--line);border-radius:17px;background:var(--card);color:var(--text);font-weight:900}
-.msg{min-height:22px;margin-top:14px;color:var(--hot);font-size:14px;line-height:1.4;font-weight:700}
-.hidden{display:none!important}
+.msg{min-height:22px;margin-top:13px;color:var(--hot);font-weight:700}.hidden{display:none!important}
 .code{font-size:29px;letter-spacing:8px;text-align:center;font-weight:950}
-.hello{font-size:29px;font-weight:950;margin:4px 0}
-.phone{color:var(--muted);margin-bottom:20px}
 .badge{display:inline-block;background:#fce7f3;color:#be185d;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:950}
-.owner{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#451a03}
-.deal{position:relative;overflow:hidden;border-radius:28px;padding:24px;color:#fff;background:linear-gradient(135deg,#f9a8d4,#c026d3 55%,#86198f);box-shadow:0 24px 50px rgba(192,38,211,.28);margin-bottom:16px}
-.deal:after{content:"📶";position:absolute;right:18px;bottom:8px;font-size:76px;filter:drop-shadow(0 0 18px #fff);animation:pulse 2.2s ease-in-out infinite}
-@keyframes pulse{50%{transform:scale(1.08) rotate(-3deg)}}
-.deal h3{font-size:25px;margin:0 0 7px;max-width:75%}
-.deal p{color:#fff;max-width:72%}
-.shop{border:0;background:#fff;color:#be185d;padding:11px 16px;border-radius:999px;font-weight:950}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.balance{min-height:168px}
-.balance .emoji{font-size:31px}
-.balance small{display:block;color:var(--muted);margin-top:18px}
-.balance strong{display:block;font-size:29px;margin:5px 0 13px;letter-spacing:-1px}
-.mini{border:0;border-radius:999px;background:linear-gradient(135deg,#f472b6,#ec4899);color:#fff;padding:10px 17px;font-weight:950}
-.sectionHead{display:flex;justify-content:space-between;align-items:center;margin:26px 2px 13px}
-.sectionHead h3{margin:0;font-size:22px}
-.sectionHead span{color:var(--pink);font-weight:900;font-size:14px}
-.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.action{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:21px;padding:16px 5px 13px;font-weight:850;font-size:12px;backdrop-filter:blur(14px)}
+.ownerBadge{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#451a03}
+.hello{font-size:29px;font-weight:950;margin-top:8px}.phone{color:var(--muted);margin-bottom:18px}
+#announcement{display:none;background:#111827;color:#fff;padding:13px;border-radius:17px;margin-bottom:14px;font-weight:800}
+.deal{border-radius:28px;padding:24px;color:#fff;background:linear-gradient(135deg,#f9a8d4,#c026d3,#86198f);margin-bottom:16px}
+.deal p{color:#fff}.shop{border:0;background:#fff;color:#be185d;padding:11px 16px;border-radius:999px;font-weight:950}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.balance{min-height:165px}
+.balance small{display:block;color:var(--muted);margin-top:16px}.balance strong{display:block;font-size:28px;margin:6px 0 13px}
+.mini{border:0;border-radius:999px;background:var(--pink);color:#fff;padding:10px 17px;font-weight:950}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:13px}
+.action{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:21px;padding:16px 5px;font-weight:850;font-size:12px}
 .action span{display:block;font-size:29px;margin-bottom:8px}
-.bottomNav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:16px;width:min(444px,calc(100% - 28px));display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:28px;padding:10px 8px;box-shadow:0 20px 45px rgba(0,0,0,.16);backdrop-filter:blur(20px)}
-body.dark .bottomNav{background:rgba(38,17,30,.9)}
-.navItem{border:0;background:transparent;color:#6b7280;font-size:11px;font-weight:850}
-.navItem span{display:block;font-size:22px;margin-bottom:3px}
-.navItem.active{color:var(--pink)}
-.plus{width:58px;height:58px;margin:-34px auto 2px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-size:34px;box-shadow:0 15px 30px rgba(219,39,119,.35)}
-.small{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+#ownerDash{margin-top:18px;border:2px solid #f59e0b}
+.bottomNav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:16px;width:min(444px,calc(100% - 28px));display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:28px;padding:10px 8px;box-shadow:0 20px 45px rgba(0,0,0,.16)}
+.navItem{border:0;background:transparent;color:#6b7280;font-size:11px;font-weight:850}.navItem span{display:block;font-size:22px}
+.navItem.active{color:var(--pink)}.plus{width:58px;height:58px;margin:-34px auto 2px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f472b6,#db2777);color:#fff;font-size:34px}
+.modal{position:fixed;z-index:30;inset:0;display:none;place-items:end center;background:rgba(0,0,0,.35)}
+.sheet{width:min(480px,100%);max-height:82vh;overflow:auto;background:var(--bg);color:var(--text);border-radius:30px 30px 0 0;padding:24px}
+#pinLock{position:fixed;z-index:50;inset:0;display:none;place-items:center;background:radial-gradient(circle at top,#fbcfe8,#fdf2f8);padding:20px}
+.pinDots{font-size:34px;letter-spacing:12px;text-align:center;color:var(--pink)}
+.pinGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.pinKey{padding:18px;border:1px solid var(--line);border-radius:20px;background:#fff;font-size:22px;font-weight:950}
 #ownerTools{position:fixed;z-index:20;right:18px;bottom:104px;display:none;flex-direction:column;align-items:flex-end;gap:10px}
-#previewBtn{border:1px solid rgba(236,72,153,.25);background:rgba(255,255,255,.92);color:#be185d;border-radius:999px;padding:10px 14px;font-weight:950;box-shadow:0 14px 30px rgba(0,0,0,.14)}
-#myGeeBtn{width:64px;height:64px;border:0;border-radius:50%;background:linear-gradient(135deg,#f9a8d4,#db2777);color:#fff;font-size:28px;box-shadow:0 18px 38px rgba(219,39,119,.4);animation:pulse 2.2s ease-in-out infinite}
-#previewBanner{position:fixed;z-index:21;top:12px;left:50%;transform:translateX(-50%);display:none;background:#111827;color:#fff;padding:9px 15px;border-radius:999px;font-size:12px;font-weight:950;box-shadow:0 14px 30px rgba(0,0,0,.22)}
-#myGeePanel{position:fixed;z-index:22;right:16px;bottom:184px;width:min(350px,calc(100% - 32px));display:none;background:rgba(255,255,255,.95);color:#24131d;border:1px solid rgba(236,72,153,.22);border-radius:26px;padding:19px;box-shadow:0 26px 60px rgba(0,0,0,.2);backdrop-filter:blur(18px)}
-#myGeePanel h3{margin:0 0 6px}
-#myGeePanel p{font-size:13px}
-#correctionNote{width:100%;min-height:105px;resize:vertical;border:1px solid rgba(236,72,153,.25);border-radius:16px;padding:13px;font:inherit;outline:none}
-#noteMsg{font-size:13px;color:#be185d;font-weight:800;min-height:18px;margin-top:9px}
-</style>
-</head>
+#previewBtn{border:1px solid var(--line);background:#fff;color:#be185d;border-radius:999px;padding:10px 14px;font-weight:950}
+#myGeeBtn{width:64px;height:64px;border:0;border-radius:50%;background:linear-gradient(135deg,#f9a8d4,#db2777);color:#fff;font-size:28px;box-shadow:0 18px 38px rgba(219,39,119,.4);animation:pulse 2.2s infinite}
+#previewBanner{position:fixed;z-index:21;top:12px;left:50%;transform:translateX(-50%);display:none;background:#111827;color:#fff;padding:9px 15px;border-radius:999px;font-size:12px;font-weight:950}
+#myGeePanel{position:fixed;z-index:40;right:16px;bottom:184px;width:min(360px,calc(100% - 32px));display:none;background:#fff;color:#24131d;border-radius:26px;padding:18px;box-shadow:0 26px 60px rgba(0,0,0,.25)}
+#chatLog{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:9px;margin:12px 0}
+.bubble{padding:11px 13px;border-radius:17px;font-size:14px;line-height:1.4}
+.me{align-self:flex-end;background:#fce7f3}.bot{align-self:flex-start;background:#f3f4f6}
+</style></head>
 <body>
-<div class="splatter s1"></div><div class="splatter s2"></div><div class="splatter s3"></div>
 <main class="wrap">
-  <header class="topbar">
-    <div class="brand"><i>✦</i> <span>THXNET</span></div>
-    <div class="icons">
-      <button class="iconBtn" onclick="document.body.classList.toggle('dark')">◐</button>
-      <button class="iconBtn">⌕</button>
-      <button class="iconBtn">🔔</button>
-    </div>
-  </header>
+<header class="topbar"><div class="brand"><i>✦</i> THXNET</div>
+<div class="icons">
+<button class="iconBtn" onclick="document.body.classList.toggle('dark')">◐</button>
+<button class="iconBtn" onclick="openSheet('Search','Search data plans, hotspot, users and help topics here.')">⌕</button>
+<button class="iconBtn" onclick="openSheet('Notifications','No new notification yet. Owner announcements go show here.')">🔔</button>
+</div></header>
 
-  <section id="loginBox">
-    <div class="heroLogo"><h1>THX<span>NET</span> ✨</h1><p>Connect. Trade. Grow.</p></div>
-    <div class="card">
-      <h2>Welcome 💗</h2>
-      <p>Enter your email. We go send you 6-digit login code.</p>
-      <label>Email</label>
-      <input id="email" type="email" placeholder="you@gmail.com" autocomplete="email">
-      <button id="sendBtn" class="mainBtn" onclick="sendCode()">Send Login Code</button>
-      <div id="codeArea" class="hidden">
-        <label>6-digit code</label>
-        <input id="code" class="code" inputmode="numeric" maxlength="6" placeholder="000000">
-        <button id="verifyBtn" class="mainBtn" onclick="verifyCode()">Verify and Enter ✨</button>
-        <button class="secondary" onclick="sendCode()">Resend Code</button>
-      </div>
-      <div id="loginMsg" class="msg"></div>
-    </div>
-  </section>
+<section id="loginBox">
+<div class="hero"><h1>THX<span>NET</span> ✨</h1><p>Connect. Trade. Grow.</p></div>
+<div class="card"><h2>Welcome 💗</h2><p>Enter email, we go send 6-digit code once.</p>
+<label>Email</label><input id="email" type="email" placeholder="you@gmail.com">
+<button class="mainBtn" onclick="sendCode()">Send Login Code</button>
+<div id="codeArea" class="hidden"><label>6-digit code</label>
+<input id="code" class="code" inputmode="numeric" maxlength="6" placeholder="000000">
+<button class="mainBtn" onclick="verifyCode()">Verify and Enter ✨</button></div>
+<div id="loginMsg" class="msg"></div></div></section>
 
-  <section id="profileBox" class="card hidden">
-    <h2>Set up profile ✨</h2>
-    <p>Tell THXNET small thing about you.</p>
-    <label>Full name</label><input id="fullName" placeholder="Your name">
-    <label>Username</label><input id="username" placeholder="username">
-    <label>Phone number</label><input id="phone" inputmode="tel" placeholder="07000000000">
-    <label>Age</label><input id="age" type="number" min="13" max="120" placeholder="18">
-    <label>Country</label><input id="country" value="Nigeria">
-    <label>State</label><input id="state" placeholder="Lagos">
-    <button id="profileBtn" class="mainBtn" onclick="saveProfile()">Save and Continue 💗</button>
-    <div id="profileMsg" class="msg"></div>
-  </section>
+<section id="profileBox" class="card hidden"><h2>Set up profile ✨</h2>
+<label>Full name</label><input id="fullName"><label>Username</label><input id="username">
+<label>Phone</label><input id="phone"><label>Age</label><input id="age" type="number">
+<label>Country</label><input id="country" value="Nigeria"><label>State</label><input id="state">
+<button class="mainBtn" onclick="saveProfile()">Save and Continue</button>
+<div id="profileMsg" class="msg"></div></section>
 
-  <section id="homeBox" class="hidden">
-    <span id="roleBadge" class="badge">THXNET HOME</span>
-    <div id="hello" class="hello">Hello</div>
-    <div id="phoneText" class="phone"></div>
-    <div class="deal">
-      <h3>Hotspot & Data Deals 🔥</h3>
-      <p>Beautiful connection, better prices, coming alive step by step.</p>
-      <button class="shop">Shop Now →</button>
-    </div>
-    <div class="grid">
-      <div class="card balance">
-        <div class="emoji">👛</div>
-        <small>Wallet balance</small>
-        <strong id="walletText">₦0</strong>
-        <button class="mini">Top Up</button>
-      </div>
-      <div class="card balance">
-        <div class="emoji">📶</div>
-        <small>Data balance</small>
-        <strong>-- MB</strong>
-        <small>Active plans go show here</small>
-      </div>
-    </div>
-    <div class="sectionHead"><h3>Quick Actions</h3><span>See all</span></div>
-    <div class="actions">
-      <button class="action"><span>📡</span>Hotspot</button>
-      <button class="action"><span>📦</span>Buy Data</button>
-      <button class="action"><span>📱</span>Buy Airtime</button>
-      <button class="action"><span>🎁</span>Refer & Earn</button>
-    </div>
-    <button class="secondary" onclick="logout()">Logout</button>
-    <div class="small">THXNET © 2026 ✨</div>
-  </section>
+<section id="homeBox" class="hidden">
+<span id="roleBadge" class="badge">THXNET HOME</span>
+<div id="hello" class="hello">Hello</div><div id="phoneText" class="phone"></div>
+<div id="announcement"><!--ANNOUNCEMENT--></div>
+<div class="deal"><h3 id="dealTitle">Hotspot & Data Deals 🔥</h3>
+<p>Beautiful connection, better prices.</p>
+<button class="shop" onclick="openSheet('Shop','Data and hotspot plans go show here. Payment engine na next.')">Shop Now →</button></div>
+
+<div class="grid">
+<div class="card balance">👛<small>Wallet balance</small><strong id="walletText">₦0</strong>
+<button class="mini" onclick="openSheet('Top Up','Wallet top-up go connect payment provider next.')">Top Up</button></div>
+<div class="card balance">📶<small>Data balance</small><strong>-- MB</strong><small>Active plans go show here</small></div>
+</div>
+
+<div class="sectionHead" style="margin-top:24px"><h3>Quick Actions</h3><span>See all</span></div>
+<div class="actions">
+<button class="action" onclick="openSheet('Hotspot','Create or join THXNET hotspot here.')"><span>📡</span>Hotspot</button>
+<button class="action" onclick="openSheet('Buy Data','Choose network and data plan here.')"><span>📦</span>Buy Data</button>
+<button class="action" onclick="openSheet('Buy Airtime','Choose network and amount here.')"><span>📱</span>Buy Airtime</button>
+<button class="action" onclick="shareApp()"><span>🎁</span>Refer & Earn</button>
+</div>
+
+<section id="ownerDash" class="card hidden">
+<h2>👑 Owner Dashboard</h2>
+<p>Only owner dey see this place. Normal users no see am.</p>
+<button class="mainBtn" onclick="toggleMyGee()">💬 Talk to MY~GEE</button>
+<button class="secondary" onclick="togglePreview()">👁️ Switch User Preview</button>
+<button class="secondary" onclick="shareApp()">🔗 Share THXNET</button>
+</section>
+
+<button class="secondary" onclick="shareApp()">🔗 Share THXNET</button>
+<button class="secondary" onclick="setPin(true)">🔐 Change 4-digit PIN</button>
+<button class="secondary" onclick="logout()">Logout</button>
+</section>
 </main>
 
 <nav id="bottomNav" class="bottomNav hidden">
-  <button class="navItem active"><span>⌂</span>Home</button>
-  <button class="navItem"><span>▶</span>Play</button>
-  <button class="navItem active"><div class="plus">+</div>Hotspot</button>
-  <button class="navItem"><span>◎</span>Help</button>
-  <button class="navItem"><span>•••</span>More</button>
+<button class="navItem active" onclick="closeSheet()"><span>⌂</span>Home</button>
+<button class="navItem" onclick="openSheet('Play','Games and rewards go live here.')"><span>▶</span>Play</button>
+<button class="navItem active" onclick="openSheet('Hotspot','Create or join hotspot here.')"><div class="plus">+</div>Hotspot</button>
+<button class="navItem" onclick="openSheet('Help','Tell us wetin happen, support go reply.')"><span>◎</span>Help</button>
+<button class="navItem" onclick="openSheet('More','Profile, settings, language and premium go dey here.')"><span>•••</span>More</button>
 </nav>
+
+<div id="sheetModal" class="modal" onclick="if(event.target===this)closeSheet()">
+<div class="sheet"><h2 id="sheetTitle"></h2><p id="sheetBody"></p>
+<button class="mainBtn" onclick="closeSheet()">Close</button></div></div>
+
+<div id="pinLock"><div class="card" style="width:min(380px,100%)">
+<h2 id="pinTitle" style="text-align:center">Enter PIN 🔐</h2>
+<div id="pinDots" class="pinDots">○○○○</div><div id="pinMsg" class="msg" style="text-align:center"></div>
+<div class="pinGrid" id="pinGrid"></div></div></div>
 
 <div id="previewBanner">👁️ OWNER PREVIEW MODE</div>
 <div id="ownerTools">
-  <button id="previewBtn" onclick="togglePreview()">👁️ User Preview</button>
-  <button id="myGeeBtn" onclick="toggleMyGee()">💬</button>
-</div>
-<section id="myGeePanel">
-  <h3>MY~GEE 💗</h3>
-  <p>Type correction wey you notice. E go save enter owner reports with current page name.</p>
-  <textarea id="correctionNote" placeholder="Example: Make this button bigger and add more glitter..."></textarea>
-  <button class="mainBtn" onclick="saveCorrection()">Send Correction</button>
-  <div id="noteMsg"></div>
+<button id="previewBtn" onclick="togglePreview()">👁️ User Preview</button>
+<button id="myGeeBtn" onclick="toggleMyGee()">💬</button></div>
+
+<section id="myGeePanel"><h3>MY~GEE 💗</h3>
+<div id="chatLog"><div class="bubble bot">Hey my gee 💗 I dey here. We fit gist normal, reason THXNET, or you fit tell me any correction make I rewrite am.</div></div>
+<textarea id="correctionNote" rows="3" placeholder="Message MY~GEE..."></textarea>
+<button class="mainBtn" onclick="sendToMyGee()">Send to MY~GEE</button>
+<button id="approveBtn" class="secondary hidden" onclick="approvePR()">✅ Approve & Deploy</button>
 </section>
 
 <script>
-const db = supabase.createClient(
-  "https://pcaxavjgygtlvtgabatt.supabase.co",
-  "sb_publishable_1N8w8KVUhzF4nn0thHBxgw_8rkSsoZP"
-);
-let currentUser = null;
-let ownerPreview = false;
-const $ = id => document.getElementById(id);
+const db=supabase.createClient("https://pcaxavjgygtlvtgabatt.supabase.co","sb_publishable_1N8w8KVUhzF4nn0thHBxgw_8rkSsoZP");
+const $=id=>document.getElementById(id);
+let currentUser=null,currentProfile=null,ownerPreview=false,lastPR=null;
+let pinEntry="",pinMode="unlock",pinFirst="";
 
-function show(id){
-  ["loginBox","profileBox","homeBox"].forEach(x =>
-    $(x).classList.toggle("hidden", x !== id)
-  );
-  $("bottomNav").classList.toggle("hidden", id !== "homeBox");
+function show(id){["loginBox","profileBox","homeBox"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+$("bottomNav").classList.toggle("hidden",id!=="homeBox");}
+function openSheet(t,b){$("sheetTitle").textContent=t;$("sheetBody").textContent=b;$("sheetModal").style.display="grid";}
+function closeSheet(){$("sheetModal").style.display="none";}
+async function shareApp(){
+ const data={title:"THXNET",text:"Join me for THXNET ✨",url:"https://thxnet.vercel.app"};
+ if(navigator.share)await navigator.share(data);
+ else{await navigator.clipboard.writeText(data.url);openSheet("Share THXNET","Link copied: thxnet.vercel.app");}
 }
-
+async function hashPin(pin){
+ const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pin+"THXNET"));
+ return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function drawPin(){
+ $("pinDots").textContent="●".repeat(pinEntry.length)+"○".repeat(4-pinEntry.length);
+ $("pinGrid").innerHTML=[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(k=>
+ `<button class="pinKey" onclick="pinKey('${k}')">${k}</button>`).join("");
+}
+function setPin(change=false){
+ pinMode="create";pinEntry="";pinFirst="";
+ $("pinTitle").textContent=change?"Create new PIN 🔐":"Create 4-digit PIN 🔐";
+ $("pinLock").style.display="grid";drawPin();
+}
+function lockPin(){
+ pinMode="unlock";pinEntry="";$("pinTitle").textContent="Enter PIN 🔐";
+ $("pinLock").style.display="grid";drawPin();
+}
+async function pinKey(k){
+ if(k==="")return;
+ if(k==="⌫")pinEntry=pinEntry.slice(0,-1);
+ else if(pinEntry.length<4)pinEntry+=k;
+ drawPin();
+ if(pinEntry.length!==4)return;
+ if(pinMode==="create"){
+   if(!pinFirst){pinFirst=pinEntry;pinEntry="";$("pinTitle").textContent="Repeat PIN 🔐";drawPin();return;}
+   if(pinFirst!==pinEntry){$("pinMsg").textContent="PIN no match, try again.";pinFirst="";pinEntry="";drawPin();return;}
+   localStorage.setItem("thxnet_pin",await hashPin(pinEntry));
+   $("pinLock").style.display="none";return;
+ }
+ if(await hashPin(pinEntry)===localStorage.getItem("thxnet_pin")){
+   $("pinLock").style.display="none";
+ }else{$("pinMsg").textContent="Wrong PIN.";pinEntry="";drawPin();}
+}
 async function sendCode(){
-  const email = $("email").value.trim().toLowerCase();
-  if(!email){ $("loginMsg").textContent = "Enter your email first."; return; }
-  $("sendBtn").disabled = true;
-  $("loginMsg").textContent = "Sending code... ✨";
-  const { error } = await db.auth.signInWithOtp({
-    email, options:{ shouldCreateUser:true }
-  });
-  $("sendBtn").disabled = false;
-  if(error){ $("loginMsg").textContent = error.message; return; }
-  $("codeArea").classList.remove("hidden");
-  $("loginMsg").textContent = "Code don send. Check inbox and spam 💌";
-  $("code").focus();
+ const email=$("email").value.trim().toLowerCase();
+ if(!email){$("loginMsg").textContent="Enter email first.";return;}
+ $("loginMsg").textContent="Sending code... ✨";
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+ if(error){$("loginMsg").textContent=error.message;return;}
+ $("codeArea").classList.remove("hidden");
+ $("loginMsg").textContent="Code don send 💌";
 }
-
 async function verifyCode(){
-  const email = $("email").value.trim().toLowerCase();
-  const token = $("code").value.trim();
-  if(token.length !== 6){
-    $("loginMsg").textContent = "Enter complete 6-digit code.";
-    return;
-  }
-  $("verifyBtn").disabled = true;
-  $("loginMsg").textContent = "Checking code... ✨";
-  const { data, error } = await db.auth.verifyOtp({ email, token, type:"email" });
-  $("verifyBtn").disabled = false;
-  if(error){ $("loginMsg").textContent = error.message; return; }
-  currentUser = data.user;
-  await afterLogin();
+ const {data,error}=await db.auth.verifyOtp({
+  email:$("email").value.trim().toLowerCase(),
+  token:$("code").value.trim(),type:"email"});
+ if(error){$("loginMsg").textContent=error.message;return;}
+ currentUser=data.user;await afterLogin(true);
 }
-
-async function afterLogin(){
-  const { data, error } = await db.from("profiles")
-    .select("*").eq("id", currentUser.id).maybeSingle();
-  if(error){
-    $("loginMsg").textContent = error.message;
-    show("loginBox");
-    return;
-  }
-  if(data) openHome(data);
-  else show("profileBox");
-  checkOwnerTools();
+async function afterLogin(fresh=false){
+ const {data,error}=await db.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
+ if(error){$("loginMsg").textContent=error.message;show("loginBox");return;}
+ if(!data){show("profileBox");return;}
+ openHome(data);
+ if(!localStorage.getItem("thxnet_pin"))setPin();
+ else if(!fresh)lockPin();
 }
-
 async function saveProfile(){
-  const profile = {
-    id: currentUser.id,
-    email: currentUser.email,
-    full_name: $("fullName").value.trim(),
-    username: $("username").value.trim().toLowerCase().replace(/\s+/g,""),
-    phone: $("phone").value.trim(),
-    age: Number($("age").value),
-    country: $("country").value.trim(),
-    state: $("state").value.trim(),
-    language: "English"
-  };
-  if(!profile.full_name || !profile.username || !profile.phone ||
-     !profile.age || !profile.country || !profile.state){
-    $("profileMsg").textContent = "Fill all the boxes first.";
-    return;
-  }
-  $("profileBtn").disabled = true;
-  $("profileMsg").textContent = "Saving profile... ✨";
-  const { data, error } = await db.from("profiles")
-    .insert(profile).select().single();
-  $("profileBtn").disabled = false;
-  if(error){ $("profileMsg").textContent = error.message; return; }
-  openHome(data);
+ const profile={id:currentUser.id,email:currentUser.email,
+ full_name:$("fullName").value.trim(),
+ username:$("username").value.trim().toLowerCase().replace(/\s+/g,""),
+ phone:$("phone").value.trim(),age:Number($("age").value),
+ country:$("country").value.trim(),state:$("state").value.trim(),language:"English"};
+ if(Object.values(profile).some(v=>!v)){$("profileMsg").textContent="Fill all boxes.";return;}
+ const {data,error}=await db.from("profiles").insert(profile).select().single();
+ if(error){$("profileMsg").textContent=error.message;return;}
+ openHome(data);setPin();
 }
-
 function openHome(profile){
-  const firstName = (profile.full_name || profile.username || "Friend").split(" ")[0];
-  $("hello").textContent = "Hello, " + firstName;
-  $("phoneText").textContent = profile.phone || ("@" + profile.username);
-  $("walletText").textContent =
-    "₦" + Number(profile.wallet_balance || 0).toLocaleString(undefined,{
-      minimumFractionDigits:2, maximumFractionDigits:2
-    });
-  if(profile.is_owner){
-    $("roleBadge").textContent = "👑 OWNER";
-    $("roleBadge").classList.add("owner");
-  }else{
-    $("roleBadge").textContent = profile.is_premium ? "⭐ PREMIUM" : "THXNET HOME";
-    $("roleBadge").classList.remove("owner");
-  }
-  show("homeBox");
+ currentProfile=profile;
+ $("hello").textContent="Hello, "+(profile.full_name||profile.username).split(" ")[0];
+ $("phoneText").textContent=profile.phone||("@"+profile.username);
+ $("walletText").textContent="₦"+Number(profile.wallet_balance||0).toLocaleString(undefined,{minimumFractionDigits:2});
+ const ann=$("announcement");
+ if(ann.textContent.trim()&&!ann.textContent.includes("ANNOUNCEMENT"))ann.style.display="block";
+ updateOwnerUI();show("homeBox");
 }
-
-async function logout(){
-  await db.auth.signOut();
-  currentUser = null;
-  $("code").value = "";
-  $("ownerTools").style.display = "none";
-  $("myGeePanel").style.display = "none";
-  show("loginBox");
+function updateOwnerUI(){
+ const owner=!!currentProfile?.is_owner;
+ $("ownerTools").style.display=owner?"flex":"none";
+ $("ownerDash").classList.toggle("hidden",!owner||ownerPreview);
+ $("roleBadge").textContent=owner&&!ownerPreview?"👑 OWNER":currentProfile?.is_premium?"⭐ PREMIUM":"THXNET HOME";
+ $("roleBadge").classList.toggle("ownerBadge",owner&&!ownerPreview);
 }
-
-async function checkOwnerTools(){
-  const { data:{ session } } = await db.auth.getSession();
-  if(!session){
-    $("ownerTools").style.display = "none";
-    return;
-  }
-  const { data:profile } = await db.from("profiles")
-    .select("is_owner").eq("id", session.user.id).maybeSingle();
-  $("ownerTools").style.display =
-    profile && profile.is_owner ? "flex" : "none";
-}
-
 function togglePreview(){
-  ownerPreview = !ownerPreview;
-  $("previewBanner").style.display = ownerPreview ? "block" : "none";
-  $("previewBtn").textContent =
-    ownerPreview ? "👑 Owner Mode" : "👁️ User Preview";
-  $("roleBadge").style.display = ownerPreview ? "none" : "inline-block";
+ ownerPreview=!ownerPreview;
+ $("previewBanner").style.display=ownerPreview?"block":"none";
+ $("previewBtn").textContent=ownerPreview?"👑 Owner Mode":"👁️ User Preview";
+ updateOwnerUI();
 }
-
 function toggleMyGee(){
-  const panel = $("myGeePanel");
-  panel.style.display = panel.style.display === "block" ? "none" : "block";
+ const p=$("myGeePanel");
+ p.style.display=p.style.display==="block"?"none":"block";
 }
-
-async function saveCorrection(){
-  const note = $("correctionNote").value.trim();
-  if(!note){ $("noteMsg").textContent = "Type correction first."; return; }
-  $("noteMsg").textContent = "Sending to MY~GEE... ✨";
-  const page = $("homeBox").classList.contains("hidden")
-    ? "Login/Profile" : "Home";
-  const { error } = await db.from("reports").insert({
-    user_text: "[Owner Preview | " + page + "] " + note,
-    user_lang: "English",
-    status: "pending"
-  });
-  if(error){ $("noteMsg").textContent = error.message; return; }
-  $("correctionNote").value = "";
-  $("noteMsg").textContent = "Correction don save for MY~GEE ✅";
+function addBubble(text,who){
+ const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;
+ $("chatLog").appendChild(d);$("chatLog").scrollTop=99999;
 }
-
-(async function start(){
-  const { data } = await db.auth.getSession();
-  if(data.session){
-    currentUser = data.session.user;
-    await afterLogin();
-  }
+async function callMyGee(payload){
+ const {data:{session}}=await db.auth.getSession();
+ const res=await fetch("/api/mygee",{method:"POST",
+ headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
+ body:JSON.stringify(payload)});
+ const data=await res.json();
+ if(!res.ok)throw new Error(data.error||"MY~GEE failed");
+ return data;
+}
+async function sendToMyGee(){
+ const note=$("correctionNote").value.trim();if(!note)return;
+ addBubble(note,"me");$("correctionNote").value="";
+ addBubble("I dey reason am... ✨","bot");
+ try{
+  const data=await callMyGee({action:"correct",instruction:note});
+  addBubble(data.reply,"bot");
+  if(data.prNumber){lastPR=data.prNumber;$("approveBtn").classList.remove("hidden");}
+ }catch(e){addBubble(e.message,"bot");}
+}
+async function approvePR(){
+ if(!lastPR)return;
+ addBubble("Approving deployment... 🚀","bot");
+ try{
+  const data=await callMyGee({action:"approve",prNumber:lastPR});
+  addBubble(data.reply,"bot");$("approveBtn").classList.add("hidden");lastPR=null;
+ }catch(e){addBubble(e.message,"bot");}
+}
+async function logout(){
+ await db.auth.signOut();currentUser=null;currentProfile=null;
+ $("ownerTools").style.display="none";$("myGeePanel").style.display="none";show("loginBox");
+}
+(async()=>{
+ const {data}=await db.auth.getSession();
+ if(data.session){currentUser=data.session.user;await afterLogin(false);}
 })();
-</script>
-</body>
-</html>
+</script></body></html>
