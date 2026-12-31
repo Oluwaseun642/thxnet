@@ -290,7 +290,7 @@ async function geeLogin(){
  $("myGeeChatArea").classList.remove("hidden");
 }
 function addBubble(text,who){
- const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;
+ const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;d.scrollIntoView({behavior:'smooth',block:'end'});
  $("chatLog").appendChild(d);$("chatLog").scrollTop=99999;
 }
 async function callMyGee(payload, botBubble){
@@ -324,7 +324,7 @@ async function callMyGee(payload, botBubble){
    if(raw==="[DONE]")continue;
    try{
     const d=JSON.parse(raw);
-    if(d.text){fullText+=d.text;if(botBubble)botBubble.textContent=fullText;document.getElementById("chatLog").scrollTop=99999;}
+    if(d.text){fullText+=d.text;if(botBubble){botBubble.textContent=fullText;botBubble.scrollIntoView({behavior:'smooth',block:'end'});}}
    }catch{}
   }
  }
