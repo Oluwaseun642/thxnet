@@ -248,6 +248,15 @@ export default async function handler(req, res) {
       cache = { time: 0, files: null };
       return res.json({ reply: "Approved and merged 🚀 Vercel dey deploy am now." });
     }
+    if (req.body?.action === "deployStatus") {
+      const pr = await github(`/repos/${owner}/${repo}/pulls/${req.body.prNumber}`);
+      if (!pr.merged) return res.json({ status: "pending" });
+      const commits = await github(`/repos/${owner}/${repo}/commits/${pr.merge_commit_sha}/status`);
+      const state = commits.state;
+      if (state === "success") return res.json({ status: "success" });
+      if (state === "failure" || state === "error") return res.json({ status: "failed" });
+      return res.json({ status: "pending" });
+    }
 
     const instruction = clean(req.body?.instruction);
     if (!instruction) throw new Error("Type something first");
