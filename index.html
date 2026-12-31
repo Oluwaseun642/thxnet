@@ -333,6 +333,8 @@ async function callMyGee(payload){
  return {reply:fullText};
 }
 let isSending=false;
+if(!window.mygeeInitialized){
+window.mygeeInitialized=true;
 async function sendToMyGee(){
  if(isSending)return;
  const note=$("correctionNote").value.trim();if(!note)return;
@@ -360,12 +362,29 @@ async function sendToMyGee(){
   if(sendBtn)sendBtn.disabled=false;
  }
 }
+}
 async function approvePR(){
  if(!lastPR)return;
- addBubble("Approving deployment... 🚀","bot");
+ addBubble("Deploying... 🚀","bot");
  try{
   const data=await callMyGee({action:"approve",prNumber:lastPR});
-  addBubble(data.reply,"bot");$("approveBtn").classList.add("hidden");lastPR=null;
+  addBubble(data.reply,"bot");
+  let checks=0;
+  const interval=setInterval(async()=>{
+   checks++;
+   try{
+    const st=await callMyGee({action:"deployStatus",prNumber:lastPR});
+    if(st.status==="success"){
+     clearInterval(interval);
+     addBubble("Vercel deploy successful ✨","bot");
+     $("approveBtn").classList.add("hidden");lastPR=null;
+    }else if(st.status==="failed" || checks>=24){
+     clearInterval(interval);
+     addBubble("Deploy failed or timeout my gee.","bot");
+     $("approveBtn").classList.add("hidden");lastPR=null;
+    }
+   }catch{}
+  },5000);
  }catch(e){addBubble(e.message,"bot");}
 }
 async function logout(){
