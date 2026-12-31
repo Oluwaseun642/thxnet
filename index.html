@@ -300,9 +300,37 @@ async function callMyGee(payload){
  const res=await fetch("/api/mygee",{method:"POST",
  headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
  body:JSON.stringify(payload)});
- const data=await res.json();
- if(!res.ok)throw new Error(data.error||"MY~GEE failed");
- return data;
+ const contentType = res.headers.get("content-type") || "";
+ if(contentType.includes("application/json")){
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||"MY~GEE failed");
+  return data;
+ }
+ if(!res.ok) throw new Error("MY~GEE failed");
+ const reader=res.body.getReader();
+ const decoder=new TextDecoder();
+ let buffer="";
+ let fullText="";
+ const botBubble=document.createElement("div");
+ botBubble.className="bubble bot";
+ document.getElementById("chatLog").appendChild(botBubble);
+ while(true){
+  const {done,value}=await reader.read();
+  if(done)break;
+  buffer+=decoder.decode(value,{stream:true});
+  const lines=buffer.split("\n");
+  buffer=lines.pop();
+  for(const line of lines){
+   if(!line.startsWith("data:"))continue;
+   const raw=line.slice(5).trim();
+   if(raw==="[DONE]")continue;
+   try{
+    const d=JSON.parse(raw);
+    if(d.text){fullText+=d.text;botBubble.textContent=fullText;document.getElementById("chatLog").scrollTop=99999;}
+   }catch{}
+  }
+ }
+ return {reply:fullText};
 }
 async function sendToMyGee(){
  const note=$("correctionNote").value.trim();if(!note)return;
