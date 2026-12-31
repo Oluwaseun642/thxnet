@@ -332,8 +332,13 @@ async function callMyGee(payload){
  }
  return {reply:fullText};
 }
+let isSending=false;
 async function sendToMyGee(){
+ if(isSending)return;
  const note=$("correctionNote").value.trim();if(!note)return;
+ isSending=true;
+ const sendBtn=document.querySelector("#myGeeChatArea .mainBtn");
+ if(sendBtn)sendBtn.disabled=true;
  addBubble(note,"me");$("correctionNote").value="";
  const typing=$("typingIndicator");
  typing.style.display="flex";
@@ -349,6 +354,10 @@ async function sendToMyGee(){
   typing.style.display="none";
   typing.classList.add("hidden");
   addBubble(e.message,"bot");
+ }finally{
+  isSending=false;
+  const sendBtn=document.querySelector("#myGeeChatArea .mainBtn");
+  if(sendBtn)sendBtn.disabled=false;
  }
 }
 async function approvePR(){
