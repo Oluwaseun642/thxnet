@@ -1,9 +1,10 @@
 const SUPABASE_URL = "https://pcaxavjgygtlvtgabatt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_1N8w8KVUhzF4nn0thHBxgw_8rkSsoZP";
 const clean = v => String(v || "").trim();
+let cache = { time: 0, files: null };
 
 async function github(path, options = {}) {
-  const res = await fetch(`https://api.github.com${path}`, {
+  const r = await fetch(`https://api.github.com${path}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${clean(process.env.GITHUB_TOKEN)}`,
@@ -11,182 +12,277 @@ async function github(path, options = {}) {
       "Content-Type": "application/json"
     }
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || "GitHub error");
-  return data;
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.message || "GitHub error");
+  return d;
 }
 
 async function verifyOwner(req) {
   const token = clean(req.headers.authorization).replace(/^Bearer\s+/i, "");
-  if (!token) throw new Error("Login first");
-
-  const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+  if (!token) throw new Error("Login first my gee");
+  const ur = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` }
   });
-  const user = await userRes.json();
-  if (!userRes.ok || !user.id) throw new Error("Invalid login");
-
-  const profileRes = await fetch(
+  const user = await ur.json();
+  if (!ur.ok || !user.id) throw new Error("Invalid login");
+  const pr = await fetch(
     `${SUPABASE_URL}/rest/v1/profiles?id=eq.${user.id}&select=is_owner,full_name,username`,
     { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` } }
   );
-  const profiles = await profileRes.json();
+  const profiles = await pr.json();
   if (!profiles[0]?.is_owner) throw new Error("Owner only");
   return profiles[0];
 }
 
-function wantsCodeChange(text) {
-  return /\b(change|make|add|remove|delete|fix|update|rewrite|design|color|colour|pink|button|title|announcement|premium|layout|page|screen|feature|wallet|hotspot|data|airtime|dashboard|login|pin|share|icon|text|word|background|dark|light|gold|bigger|smaller|move|hide|show)\b/i.test(text);
+const wantsEdit = t =>
+  /\b(change|add|remove|delete|fix|update|rewrite|move|hide|show|bigger|smaller|deploy)\b/i.test(t);
+
+const needsCode = t =>
+  wantsEdit(t) ||
+  /\b(button|color|colour|pink|gold|background|layout|code|index\.html|mygee\.js|function|file|error|bug|vercel|github|login page|floating)\b/i.test(t);
+
+const wantsImage = t =>
+  /\b(generate|create|draw|make|design)\b/i.test(t) &&
+  /\b(image|picture|photo|poster|flyer|logo|banner)\b/i.test(t);
+
+async function readFiles(owner, repo) {
+  if (cache.files && Date.now() - cache.time < 300000) return cache.files;
+  const files = {};
+  for (const path of ["index.html", "api/mygee.js"]) {
+    const f = await github(`/repos/${owner}/${repo}/contents/${path}?ref=main`);
+    files[path] = Buffer.from(f.content, "base64").toString("utf8");
+  }
+  cache = { time: Date.now(), files };
+  return files;
 }
 
-async function askGemini(instruction, html, ownerName) {
-  const apiKey = clean(process.env.GEMINI_API_KEY);
-  if (!apiKey) throw new Error("GEMINI_API_KEY never enter Vercel yet");
+function promptFor(instruction, files, name) {
+  return `
+You are MY~GEE, private close-gee AI inside THXNET. Owner: ${name || "my gee"}.
+Speak warm Nigerian Pidgin mixed with clear English. Friendly, smart, funny small.
+THXNET purpose: hotspot internet, data, airtime, wallet and digital services ecosystem.
+${files ? `
+Read the actual code below. Answer code questions from am, no guess.
+If owner wants edit, return ONLY JSON:
+{"reply":"...","edits":[{"file":"index.html","find":"exact old","replace":"exact new"}]}
+file fit be index.html or api/mygee.js. find must appear exactly once.
+Floating MY~GEE must work on login page and after login, but only owner fit use am.
+Never remove Supabase, login, profiles, is_owner, verifyOwner, PIN, /api/mygee, GEMINI_API_KEY, GITHUB_TOKEN.
+If no edit, edits=[].
+===== index.html =====
+${files["index.html"]}
+===== api/mygee.js =====
+${files["api/mygee.js"]}
+` : "Reply natural and sharp. No JSON."}
+Owner: ${instruction}`;
+}
 
-  const prompt = html ? `
-You are MY~GEE, private AI assistant inside THXNET.
-Owner: ${ownerName || "my gee"}.
-Speak warm Nigerian Pidgin mixed with clear English. Be smart, friendly, reasonable.
-Owner wants app correction. Create precise edits for index.html.
-Each edit find must be copied EXACTLY from index.html and appear only once.
-Never remove Supabase login, profiles, is_owner protection, MY~GEE panel, PIN or /api/mygee.
-If unclear, ask one short question and edits=[].
-If edit ready, explain and tell owner tap Approve & Deploy.
-Return ONLY JSON: {"reply":"...","edits":[{"find":"exact old","replace":"exact new"}]}
-
-Owner message: ${instruction}
-
-index.html:
-${html}
-` : `
-You are MY~GEE, private AI assistant and close gee inside THXNET.
-Owner: ${ownerName || "my gee"}.
-Speak warm Nigerian Pidgin mixed with clear English.
-Be friendly, smart, reasonable, funny small. Chat naturally, answer questions, brainstorm THXNET business.
-No code change needed.
-Return ONLY JSON: {"reply":"your natural reply","edits":[]}
-
-Owner message: ${instruction}
-`;
-
-  const url =
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" +
-    encodeURIComponent(apiKey);
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.5,
-        maxOutputTokens: html ? 8192 : 1024,
-        responseMimeType: "application/json"
+async function gemini(model, prompt, timeout = 25000) {
+  const key = clean(process.env.GEMINI_API_KEY);
+  if (!key) throw new Error("GEMINI_API_KEY never enter Vercel");
+  const c = new AbortController();
+  const timer = setTimeout(() => c.abort(), timeout);
+  try {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: "POST", signal: c.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.5, maxOutputTokens: 8192,
+            responseMimeType: "application/json"
+          }
+        })
       }
-    })
-  });
+    );
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error?.message || "Gemini busy");
+    const text = d.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("");
+    if (!text) throw new Error("Empty reply");
+    return text;
+  } finally { clearTimeout(timer); }
+}
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error?.message || "Gemini no respond");
+async function raceGemini(prompt) {
+  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+  try {
+    return await Promise.any(models.map(m => gemini(m, prompt)));
+  } catch {
+    throw new Error("MY~GEE brain busy small, try again in 1 minute");
+  }
+}
 
-  const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("");
-  if (!text) throw new Error("MY~GEE brain empty, try again");
+async function streamChat(res, instruction, name) {
+  const key = clean(process.env.GEMINI_API_KEY);
+  if (!key) throw new Error("GEMINI_API_KEY never enter Vercel");
+  const prompt = promptFor(instruction, null, name);
+  const models = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
-  try { return JSON.parse(text); }
-  catch { return { reply: text, edits: [] }; }
+  for (const model of models) {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.5, maxOutputTokens: 512 }
+        })
+      }
+    );
+    if (!r.ok || !r.body) continue;
+
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive"
+    });
+
+    const reader = r.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        try {
+          const d = JSON.parse(line.slice(5));
+          const text = d.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("");
+          if (text) res.write(`data: ${JSON.stringify({ text })}\n\n`);
+        } catch {}
+      }
+    }
+    res.write("data: [DONE]\n\n");
+    return res.end();
+  }
+  throw new Error("MY~GEE brain busy small, try again in 1 minute");
+}
+
+async function makeImage(instruction) {
+  const key = clean(process.env.GEMINI_API_KEY);
+  for (const model of ["gemini-3.1-flash-image", "gemini-2.5-flash-image"]) {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: instruction }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+        })
+      }
+    );
+    const d = await r.json().catch(() => ({}));
+    const parts = d.candidates?.[0]?.content?.parts || [];
+    const img = parts.find(p => p.inlineData?.data);
+    if (r.ok && img) {
+      return {
+        reply: parts.map(p => p.text || "").join("") || "Image ready my gee 🎨",
+        image: `data:${img.inlineData.mimeType || "image/png"};base64,${img.inlineData.data}`
+      };
+    }
+  }
+  throw new Error("Image brain busy or Gemini plan never allow image yet");
+}
+
+function valid(files) {
+  return files["index.html"].length > 5000 &&
+    files["index.html"].includes("pcaxavjgygtlvtgabatt") &&
+    files["index.html"].includes("is_owner") &&
+    files["index.html"].includes("/api/mygee") &&
+    files["api/mygee.js"].includes("verifyOwner") &&
+    files["api/mygee.js"].includes("GEMINI_API_KEY") &&
+    files["api/mygee.js"].includes("export default async function handler");
 }
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
-
   try {
     const profile = await verifyOwner(req);
     const owner = clean(process.env.GITHUB_OWNER);
     const repo = clean(process.env.GITHUB_REPO);
+    const name = profile.full_name || profile.username;
 
     if (req.body?.action === "approve") {
       await github(`/repos/${owner}/${repo}/pulls/${req.body.prNumber}/merge`, {
-        method: "PUT",
-        body: JSON.stringify({ merge_method: "squash" })
+        method: "PUT", body: JSON.stringify({ merge_method: "squash" })
       });
+      cache = { time: 0, files: null };
       return res.json({ reply: "Approved and merged 🚀 Vercel dey deploy am now." });
     }
 
     const instruction = clean(req.body?.instruction);
     if (!instruction) throw new Error("Type something first");
 
-    let oldHtml = "";
-    if (wantsCodeChange(instruction)) {
-      const file = await github(`/repos/${owner}/${repo}/contents/index.html?ref=main`);
-      oldHtml = Buffer.from(file.content, "base64").toString("utf8");
+    if (/main purpose of thxnet|wetin be thxnet|what is thxnet/i.test(instruction)) {
+      return res.json({ reply: "THXNET na hotspot internet, data, airtime, wallet and digital services ecosystem my gee 💗" });
     }
 
-    const ai = await askGemini(
-      instruction,
-      oldHtml,
-      profile.full_name || profile.username
-    );
-
-    const edits = Array.isArray(ai.edits) ? ai.edits : [];
-    if (!oldHtml || !edits.length) {
-      return res.json({ reply: ai.reply || "I dey here my gee 💗" });
+    if (wantsImage(instruction) && !wantsEdit(instruction)) {
+      return res.json(await makeImage(instruction));
     }
 
-    let newHtml = oldHtml;
-    for (const edit of edits) {
-      if (!edit.find || typeof edit.replace !== "string") continue;
-      if (newHtml.split(edit.find).length - 1 !== 1) {
-        return res.json({
-          reply: "I reason am, but I no wan break app. Tell me exact place make I change safely."
-        });
+    if (!needsCode(instruction)) {
+      return streamChat(res, instruction, name);
+    }
+
+    const files = await readFiles(owner, repo);
+    const text = await raceGemini(promptFor(instruction, files, name));
+    let ai;
+    try { ai = JSON.parse(text); } catch { ai = { reply: text, edits: [] }; }
+    if (!ai.edits?.length) return res.json({ reply: ai.reply });
+
+    const newFiles = { ...files };
+    const changed = new Set();
+    for (const e of ai.edits) {
+      const path = e.file === "api/mygee.js" ? "api/mygee.js" : "index.html";
+      if (!e.find || typeof e.replace !== "string") continue;
+      if (newFiles[path].split(e.find).length - 1 !== 1) {
+        return res.json({ reply: "I read code, but one edit no match exactly. Tell me exact place make I change am safely." });
       }
-      newHtml = newHtml.replace(edit.find, edit.replace);
+      newFiles[path] = newFiles[path].replace(e.find, e.replace);
+      changed.add(path);
     }
-
-    if (
-      newHtml.length < 5000 ||
-      !newHtml.includes("pcaxavjgygtlvtgabatt") ||
-      !newHtml.includes("is_owner") ||
-      !newHtml.includes("/api/mygee")
-    ) {
+    if (!changed.size || !valid(newFiles)) {
       return res.json({ reply: "I stop that edit because e fit break login or owner protection." });
     }
 
     const branch = `mygee-${Date.now()}`;
     const main = await github(`/repos/${owner}/${repo}/git/ref/heads/main`);
-
     await github(`/repos/${owner}/${repo}/git/refs`, {
       method: "POST",
       body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: main.object.sha })
     });
 
-    const branchFile = await github(
-      `/repos/${owner}/${repo}/contents/index.html?ref=${branch}`
-    );
-
-    await github(`/repos/${owner}/${repo}/contents/index.html`, {
-      method: "PUT",
-      body: JSON.stringify({
-        message: `MY~GEE: ${instruction.slice(0, 80)}`,
-        content: Buffer.from(newHtml).toString("base64"),
-        sha: branchFile.sha,
-        branch
-      })
-    });
+    for (const path of changed) {
+      const bf = await github(`/repos/${owner}/${repo}/contents/${path}?ref=${branch}`);
+      await github(`/repos/${owner}/${repo}/contents/${path}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          message: `MY~GEE: ${instruction.slice(0, 80)}`,
+          content: Buffer.from(newFiles[path]).toString("base64"),
+          sha: bf.sha, branch
+        })
+      });
+    }
 
     const pr = await github(`/repos/${owner}/${repo}/pulls`, {
       method: "POST",
       body: JSON.stringify({
         title: `MY~GEE: ${instruction.slice(0, 80)}`,
-        head: branch,
-        base: "main",
-        body: instruction
+        head: branch, base: "main", body: instruction
       })
     });
-
     return res.json({ reply: ai.reply, prNumber: pr.number, prUrl: pr.html_url });
   } catch (e) {
     console.error(e);
-    return res.status(400).json({ error: e.message || "MY~GEE failed" });
+    if (!res.headersSent) return res.status(400).json({ error: e.message || "MY~GEE failed" });
+    res.end();
   }
 }
