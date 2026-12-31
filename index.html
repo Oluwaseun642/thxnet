@@ -139,11 +139,19 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 <button id="myGeeBtn" onclick="toggleMyGee()">💬</button></div>
 
 <section id="myGeePanel"><h3>MY~GEE 💗</h3>
+<div id="myGeeAuthBox">
+<p style="font-size:12px;margin:4px 0 8px">Owner Login for MY~GEE</p>
+<input id="geeEmail" type="email" placeholder="Owner email" style="padding:10px;font-size:14px;margin-bottom:8px">
+<input id="geePass" type="password" placeholder="Password" style="padding:10px;font-size:14px;margin-bottom:8px">
+<button class="mainBtn" style="padding:10px;margin-top:0" onclick="geeLogin()">Owner Login ✨</button>
+</div>
+<div id="myGeeChatArea" class="hidden">
 <div id="chatLog"><div class="bubble bot">Hey my gee 💗 I dey here. We fit gist normal, reason THXNET, or you fit tell me any correction make I rewrite am.</div></div>
 <div id="typingIndicator" class="bubble bot hidden">MY~GEE dey type... ✨</div>
 <textarea id="correctionNote" rows="3" placeholder="Message MY~GEE..."></textarea>
 <button class="mainBtn" onclick="sendToMyGee()">Send to MY~GEE</button>
 <button id="approveBtn" class="secondary hidden" onclick="approvePR()">✅ Approve & Deploy</button>
+</div>
 </section>
 
 <script>
@@ -252,9 +260,34 @@ function togglePreview(){
  $("previewBtn").textContent=ownerPreview?"👑 Owner Mode":"👁️ User Preview";
  updateOwnerUI();
 }
-function toggleMyGee(){
+async function toggleMyGee(){
  const p=$("myGeePanel");
- p.style.display=p.style.display==="block"?"none":"block";
+ const isShow = p.style.display!=="block";
+ p.style.display=isShow?"block":"none";
+ if(isShow){
+  const {data:{session}}=await db.auth.getSession();
+  if(session?.user){
+    const {data:prof}=await db.from("profiles").select("is_owner").eq("id",session.user.id).maybeSingle();
+    if(prof?.is_owner){
+      $("myGeeAuthBox").classList.add("hidden");
+      $("myGeeChatArea").classList.remove("hidden");
+      return;
+    }
+  }
+  $("myGeeAuthBox").classList.remove("hidden");
+  $("myGeeChatArea").classList.add("hidden");
+ }
+}
+async function geeLogin(){
+ const email=$("geeEmail").value.trim();
+ const password=$("geePass").value;
+ if(!email||!password)return;
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){alert(error.message);return;}
+ const {data:prof}=await db.from("profiles").select("is_owner").eq("id",data.user.id).maybeSingle();
+ if(!prof?.is_owner){alert("Owner only my gee!");await db.auth.signOut();return;}
+ $("myGeeAuthBox").classList.add("hidden");
+ $("myGeeChatArea").classList.remove("hidden");
 }
 function addBubble(text,who){
  const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;
@@ -262,8 +295,10 @@ function addBubble(text,who){
 }
 async function callMyGee(payload){
  const {data:{session}}=await db.auth.getSession();
+ const token = session?.access_token;
+ if(!token) throw new Error("Login first my gee");
  const res=await fetch("/api/mygee",{method:"POST",
- headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
+ headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
  body:JSON.stringify(payload)});
  const data=await res.json();
  if(!res.ok)throw new Error(data.error||"MY~GEE failed");
