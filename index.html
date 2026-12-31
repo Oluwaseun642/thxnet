@@ -134,12 +134,13 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 <div class="pinGrid" id="pinGrid"></div></div></div>
 
 <div id="previewBanner">👁️ OWNER PREVIEW MODE</div>
-<div id="ownerTools">
+<div id="ownerTools" style="display:flex">
 <button id="previewBtn" onclick="togglePreview()">👁️ User Preview</button>
 <button id="myGeeBtn" onclick="toggleMyGee()">💬</button></div>
 
 <section id="myGeePanel"><h3>MY~GEE 💗</h3>
 <div id="chatLog"><div class="bubble bot">Hey my gee 💗 I dey here. We fit gist normal, reason THXNET, or you fit tell me any correction make I rewrite am.</div></div>
+<div id="typingIndicator" class="bubble bot hidden">MY~GEE dey type... ✨</div>
 <textarea id="correctionNote" rows="3" placeholder="Message MY~GEE..."></textarea>
 <button class="mainBtn" onclick="sendToMyGee()">Send to MY~GEE</button>
 <button id="approveBtn" class="secondary hidden" onclick="approvePR()">✅ Approve & Deploy</button>
