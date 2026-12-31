@@ -11,6 +11,7 @@ body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(circ
 body:before{content:"";position:fixed;inset:-20%;pointer-events:none;background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2px),radial-gradient(circle,#f472b6 0 2px,transparent 3px);background-size:90px 90px,150px 150px;opacity:.55;animation:float 14s linear infinite}
 @keyframes float{to{transform:translateY(-90px)}}
 @keyframes pulse{50%{transform:scale(1.08)}}
+@keyframes infinity{0%{transform:translate(0,0)}25%{transform:translate(4px,-4px)}50%{transform:translate(0,0)}75%{transform:translate(-4px,4px)}100%{transform:translate(0,0)}}
 .wrap{position:relative;z-index:2;max-width:480px;margin:auto;padding:22px 18px 120px}
 .topbar,.sectionHead{display:flex;justify-content:space-between;align-items:center}
 .brand{font-size:27px;font-weight:950}.brand i{color:var(--pink);font-style:normal}
@@ -147,7 +148,7 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 </div>
 <div id="myGeeChatArea" class="hidden">
 <div id="chatLog" style="max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-right:4px;"><div class="bubble bot">Hey my gee 💗 I dey here. We fit gist normal, reason THXNET, or you fit tell me any correction make I rewrite am.</div></div>
-<div id="typingIndicator" class="bubble bot hidden" style="display:none;align-items:center;gap:4px;width:fit-content;"><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:pulse 1s infinite;"></span><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:pulse 1s infinite .2s;"></span><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:pulse 1s infinite .4s;"></span></div>
+<div id="typingIndicator" class="bubble bot hidden" style="display:none;align-items:center;gap:4px;width:fit-content;"><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:infinity 1.2s infinite ease-in-out;"></span><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:infinity 1.2s infinite ease-in-out .2s;"></span><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:infinity 1.2s infinite ease-in-out .4s;"></span></div>
 <textarea id="correctionNote" rows="2" placeholder="Message MY~GEE..." style="resize:none;margin-bottom:8px;"></textarea>
 <button class="mainBtn" style="margin-top:0;padding:12px;" onclick="sendToMyGee()">Send to MY~GEE</button>
 <button id="approveBtn" class="secondary hidden" style="margin-top:8px;" onclick="approvePR()">✅ Approve & Deploy</button>
@@ -291,7 +292,80 @@ async function geeLogin(){
 }
 function addBubble(text,who){
  const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;
- $("chatLog").appendChild(d);$("chatLog").scrollTop=99999;
+ const log=$("chatLog"); log.appendChild(d); log.scrollTop=log.scrollHeight;
+}
+async function callMyGee(payload, botBubble){
+ const {data:{session}}=await db.auth.getSession();
+ const token = session?.access_token;
+ if(!token) throw new Error("Login first my gee");
+ const res=await fetch("/api/mygee",{method:"POST",
+ headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+ body:JSON.stringify(payload)});
+ const contentType = res.headers.get("content-type") || "";
+ if(contentType.includes("application/json")){
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||"MY~GEE failed");
+  if(botBubble)botBubble.textContent=data.reply;
+  const log=$("chatLog"); log.scrollTop=log.scrollHeight;
+  return data;
+ }
+ if(!res.ok) throw new Error("MY~GEE failed");
+ const reader=res.body.getReader();
+ const decoder=new TextDecoder();
+ let buffer="";
+ let fullText="";
+ while(true){
+  const {done,value}=await reader.read();
+  if(done)break;
+  buffer+=decoder.decode(value,{stream:true});
+  const lines=buffer.split("\n");
+  buffer=lines.pop();
+  for(const line of lines){
+   if(!line.startsWith("data:"))continue;
+   const raw=line.slice(5).trim();
+   if(raw==="[DONE]")continue;
+   try{
+    const d=JSON.parse(raw);
+    if(d.text){fullText+=d.text;if(botBubble)botBubble.textContent=fullText;const log=$("chatLog"); log.scrollTop=log.scrollHeight;}
+   }catch{}
+  }
+ }
+ return {reply:fullText};
+}
+let isSending=false;
+if(!window.mygeeInitialized){
+window.mygeeInitialized=true;
+async function sendToMyGee(){
+ if(isSending)return;
+ const note=$("correctionNote").value.trim();if(!note)return;
+ isSending=true;
+ const sendBtn=document.querySelector("#myGeeChatArea .mainBtn");
+ if(sendBtn)sendBtn.disabled=true;
+ addBubble(note,"me");$("correctionNote").value="";
+ const typing=$("typingIndicator");
+ typing.style.display="flex";
+ typing.classList.remove("hidden");
+ const log=$("chatLog"); log.scrollTop=log.scrollHeight;
+ try{
+  const botBubble=document.createElement("div");
+  botBubble.className="bubble bot";
+  log.appendChild(botBubble);
+  typing.style.display="none";
+  typing.classList.add("hidden");
+  const data=await callMyGee({action:"correct",instruction:note}, botBubble);
+  if(data.prNumber){lastPR=data.prNumber;$("approveBtn").classList.remove("hidden");}
+ }catch(e){
+  typing.style.display="none";
+  typing.classList.add("hidden");
+  addBubble(e.message,"bot");
+ }finally{
+  isSending=false;
+  const sendBtn=document.querySelector("#myGeeChatArea .mainBtn");
+  if(sendBtn)sendBtn.disabled=false;
+ }
+}
+}
+// "chatLog").appendChild(d);$("chatLog").scrollTop=99999;
 }
 async function callMyGee(payload, botBubble){
  const {data:{session}}=await db.auth.getSession();
