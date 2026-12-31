@@ -293,7 +293,7 @@ function addBubble(text,who){
  const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;
  $("chatLog").appendChild(d);$("chatLog").scrollTop=99999;
 }
-async function callMyGee(payload){
+async function callMyGee(payload, botBubble){
  const {data:{session}}=await db.auth.getSession();
  const token = session?.access_token;
  if(!token) throw new Error("Login first my gee");
@@ -304,6 +304,7 @@ async function callMyGee(payload){
  if(contentType.includes("application/json")){
   const data=await res.json();
   if(!res.ok)throw new Error(data.error||"MY~GEE failed");
+  if(botBubble)botBubble.textContent=data.reply;
   return data;
  }
  if(!res.ok) throw new Error("MY~GEE failed");
@@ -311,9 +312,6 @@ async function callMyGee(payload){
  const decoder=new TextDecoder();
  let buffer="";
  let fullText="";
- const botBubble=document.createElement("div");
- botBubble.className="bubble bot";
- document.getElementById("chatLog").appendChild(botBubble);
  while(true){
   const {done,value}=await reader.read();
   if(done)break;
@@ -326,7 +324,7 @@ async function callMyGee(payload){
    if(raw==="[DONE]")continue;
    try{
     const d=JSON.parse(raw);
-    if(d.text){fullText+=d.text;botBubble.textContent=fullText;document.getElementById("chatLog").scrollTop=99999;}
+    if(d.text){fullText+=d.text;if(botBubble)botBubble.textContent=fullText;document.getElementById("chatLog").scrollTop=99999;}
    }catch{}
   }
  }
@@ -347,10 +345,12 @@ async function sendToMyGee(){
  typing.classList.remove("hidden");
  $("chatLog").scrollTop=$("chatLog").scrollHeight;
  try{
-  const data=await callMyGee({action:"correct",instruction:note});
+  const botBubble=document.createElement("div");
+  botBubble.className="bubble bot";
+  $("chatLog").appendChild(botBubble);
   typing.style.display="none";
   typing.classList.add("hidden");
-  addBubble(data.reply,"bot");
+  const data=await callMyGee({action:"correct",instruction:note}, botBubble);
   if(data.prNumber){lastPR=data.prNumber;$("approveBtn").classList.remove("hidden");}
  }catch(e){
   typing.style.display="none";
