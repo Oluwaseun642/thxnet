@@ -324,7 +324,7 @@ async function callMyGee(payload, botBubble){
    if(raw==="[DONE]")continue;
    try{
     const d=JSON.parse(raw);
-    if(d.text){fullText+=d.text;if(botBubble)botBubble.textContent=fullText;document.getElementById("chatLog").scrollTop=99999;}
+    if(d.text){fullText+=d.text;if(botBubble){botBubble.textContent=fullText;botBubble.scrollIntoView({behavior:'smooth',block:'end'});}document.getElementById("chatLog").scrollTop=99999;}
    }catch{}
   }
  }
@@ -345,7 +345,7 @@ async function sendToMyGee(){
  typing.classList.remove("hidden");
  $("chatLog").scrollTop=$("chatLog").scrollHeight;
  try{
-  const botBubble=document.createElement("div");
+  const botBubble=document.createElement("div");botBubble.scrollIntoView({behavior:'smooth',block:'end'});
   botBubble.className="bubble bot";
   $("chatLog").appendChild(botBubble);
   typing.style.display="none";
