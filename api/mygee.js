@@ -63,8 +63,7 @@ Speak warm Nigerian Pidgin mixed with clear English. Friendly, smart, funny smal
 THXNET purpose: hotspot internet, data, airtime, wallet and digital services ecosystem.
 ${files ? `
 Read the actual code below. Answer code questions from am, no guess.
-If owner wants edit, return ONLY JSON:
-{"reply":"...","edits":[{"file":"index.html","find":"exact old","replace":"exact new"}]}
+If owner wants edit, return reply and edits.
 file fit be index.html or api/mygee.js. find must appear exactly once.
 Floating MY~GEE must work on login page and after login, but only owner fit use am.
 Never remove Supabase, login, profiles, is_owner, verifyOwner, PIN, /api/mygee, GEMINI_API_KEY, GITHUB_TOKEN.
@@ -92,7 +91,26 @@ async function gemini(model, prompt, timeout = 25000) {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.5, maxOutputTokens: 8192,
-            responseMimeType: "application/json"
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                reply: { type: "STRING" },
+                edits: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      file: { type: "STRING" },
+                      find: { type: "STRING" },
+                      replace: { type: "STRING" }
+                    },
+                    required: ["file", "find", "replace"]
+                  }
+                }
+              },
+              required: ["reply", "edits"]
+            }
           }
         })
       }
@@ -112,6 +130,20 @@ async function raceGemini(prompt) {
   } catch {
     throw new Error("MY~GEE brain busy small, try again in 1 minute");
   }
+}
+
+function parseAI(text) {
+  const cleaned = String(text || "")
+    .replace(/^```json\s*/i, "")
+    .replace(/```$/i, "")
+    .trim();
+  try { return JSON.parse(cleaned); } catch {}
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    try { return JSON.parse(cleaned.slice(start, end + 1)); } catch {}
+  }
+  return { reply: "I read code, but my edit reply no clean. Send the instruction again make I retry am safely.", edits: [] };
 }
 
 async function streamChat(res, instruction, name) {
@@ -234,8 +266,7 @@ export default async function handler(req, res) {
 
     const files = await readFiles(owner, repo);
     const text = await raceGemini(promptFor(instruction, files, name));
-    let ai;
-    try { ai = JSON.parse(text); } catch { ai = { reply: text, edits: [] }; }
+    const ai = parseAI(text);
     if (!ai.edits?.length) return res.json({ reply: ai.reply });
 
     const newFiles = { ...files };
