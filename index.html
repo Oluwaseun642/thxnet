@@ -146,11 +146,11 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 <button class="mainBtn" style="padding:10px;margin-top:0" onclick="geeLogin()">Owner Login ✨</button>
 </div>
 <div id="myGeeChatArea" class="hidden">
-<div id="chatLog"><div class="bubble bot">Hey my gee 💗 I dey here. We fit gist normal, reason THXNET, or you fit tell me any correction make I rewrite am.</div></div>
-<div id="typingIndicator" class="bubble bot hidden">MY~GEE dey type... ✨</div>
-<textarea id="correctionNote" rows="3" placeholder="Message MY~GEE..."></textarea>
-<button class="mainBtn" onclick="sendToMyGee()">Send to MY~GEE</button>
-<button id="approveBtn" class="secondary hidden" onclick="approvePR()">✅ Approve & Deploy</button>
+<div id="chatLog" style="max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-right:4px;"><div class="bubble bot">Hey my gee 💗 I dey here. We fit gist normal, reason THXNET, or you fit tell me any correction make I rewrite am.</div></div>
+<div id="typingIndicator" class="bubble bot hidden" style="display:none;align-items:center;gap:4px;width:fit-content;"><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:pulse 1s infinite;"></span><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:pulse 1s infinite .2s;"></span><span style="width:6px;height:6px;background:var(--pink);border-radius:50%;animation:pulse 1s infinite .4s;"></span></div>
+<textarea id="correctionNote" rows="2" placeholder="Message MY~GEE..." style="resize:none;margin-bottom:8px;"></textarea>
+<button class="mainBtn" style="margin-top:0;padding:12px;" onclick="sendToMyGee()">Send to MY~GEE</button>
+<button id="approveBtn" class="secondary hidden" style="margin-top:8px;" onclick="approvePR()">✅ Approve & Deploy</button>
 </div>
 </section>
 
@@ -335,12 +335,21 @@ async function callMyGee(payload){
 async function sendToMyGee(){
  const note=$("correctionNote").value.trim();if(!note)return;
  addBubble(note,"me");$("correctionNote").value="";
- addBubble("I dey reason am... ✨","bot");
+ const typing=$("typingIndicator");
+ typing.style.display="flex";
+ typing.classList.remove("hidden");
+ $("chatLog").scrollTop=$("chatLog").scrollHeight;
  try{
   const data=await callMyGee({action:"correct",instruction:note});
+  typing.style.display="none";
+  typing.classList.add("hidden");
   addBubble(data.reply,"bot");
   if(data.prNumber){lastPR=data.prNumber;$("approveBtn").classList.remove("hidden");}
- }catch(e){addBubble(e.message,"bot");}
+ }catch(e){
+  typing.style.display="none";
+  typing.classList.add("hidden");
+  addBubble(e.message,"bot");
+ }
 }
 async function approvePR(){
  if(!lastPR)return;
