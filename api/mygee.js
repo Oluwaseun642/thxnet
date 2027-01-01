@@ -39,7 +39,7 @@ const saysNoEdit = t =>
 
 const wantsEdit = t =>
   !saysNoEdit(t) &&
-  /\b(change|add|remove|delete|fix|update|rewrite|move|deploy|edit|replace|implement|connect|make it|make am)\b/i.test(t);
+  /\b(change|add|remove|delete|fix|update|rewrite|move|deploy|edit|replace|implement|connect|patch|audit|show|list|count|make it|make am)\b/i.test(t);
 
 const needsCode = t =>
   wantsEdit(t) || saysNoEdit(t) ||
