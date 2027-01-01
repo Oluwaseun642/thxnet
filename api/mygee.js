@@ -35,11 +35,11 @@ async function verifyOwner(req) {
 }
 
 const saysNoEdit = t =>
-  /\b(no edit|no edits|do not edit|don't edit|dont edit|only show|just show|show only)\b/i.test(t);
+  /\b(no edit|no edits|do not edit|don't edit|dont edit|only show|just show|show only)\b/i.test(t.split("Owner latest message:").pop());
 
 const wantsEdit = t =>
   !saysNoEdit(t) &&
-  /\b(change|add|remove|delete|fix|update|rewrite|move|deploy|edit|replace|implement|connect|patch|audit|show|list|count|make it|make am)\b/i.test(t);
+  /\b(change|add|remove|delete|fix|update|rewrite|move|deploy|edit|replace|implement|connect|patch|audit|show|list|count|make it|make am)\b/i.test(t.split("Owner latest message:").pop());
 
 const needsCode = t =>
   wantsEdit(t) || saysNoEdit(t) ||
