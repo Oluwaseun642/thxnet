@@ -43,7 +43,7 @@ const wantsEdit = t =>
 
 const needsCode = t =>
   wantsEdit(t) || saysNoEdit(t) ||
-  /\b(button|color|colour|pink|gold|background|layout|code|index\.html|mygee\.js|function|file|error|bug|vercel|github|login page|floating|typing|dots|scroll|chatlog|addbubble|keyframes|pulse|exact line|exact lines|show me|pr|pull request|diff|hidden|classlist)\b/i.test(t);
+  /\b(button|color|colour|pink|gold|background|layout|code|index\.html|mygee\.js|function|file|error|bug|vercel|github|login page|floating|typing|dots|scroll|chatlog|addbubble|keyframes|pulse|exact line|exact lines|lines containing|contain|show me|pr|pull request|diff|hidden|classlist)\b/i.test(t);
 
 const wantsImage = t =>
   /\b(generate|create|draw|make|design)\b/i.test(t) &&
@@ -92,6 +92,7 @@ CODE MODE RULES, OBEY ALL:
 13. Floating MY~GEE must work on login page and after login, but only owner fit use am.
 14. If instruction ambiguous and different choices fit break app, edits=[] and ask one precise question.
 15. For reply, state file and exact change you propose in plain words. No claim success.
+16. Owner instruction na permission already. Never ask permission to read, search, quote, or edit code. Do am immediately.
 
 ===== index.html =====
 ${files["index.html"]}
@@ -279,6 +280,30 @@ function cleanReply(reply) {
     .trim();
 }
 
+function searchRequest(t) {
+  if (!/\b(show|list|find|search)\b/i.test(t)) return null;
+  const m = t.match(/contain(?:ing|s)?\s+(?:the text\s+)?["']?([A-Za-z0-9_.$~ -]+?)["']?(?:,|\.| plus | no edit|$)/i);
+  if (!m) return null;
+  const term = m[1]
+    .replace(/\s+(for|in|inside|on)\s+.*$/i, "")
+    .trim();
+  return term || null;
+}
+
+function searchLines(files, term) {
+  const out = [];
+  for (const [path, text] of Object.entries(files)) {
+    text.split("\n").forEach((line, i) => {
+      if (line.toLowerCase().includes(term.toLowerCase())) {
+        out.push(`${path}:${i + 1}: ${line.trim().slice(0, 300)}`);
+      }
+    });
+  }
+  return out.length
+    ? `Exact lines containing "${term}" (${out.length}):\n` + out.slice(0, 40).join("\n")
+    : `E no exist for code: no line contain "${term}".`;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   try {
@@ -320,6 +345,12 @@ export default async function handler(req, res) {
     }
 
     const files = await readFiles(owner, repo, wantsEdit(instruction));
+
+    const term = searchRequest(instruction);
+    if (term && saysNoEdit(instruction)) {
+      return res.json({ reply: searchLines(files, term) });
+    }
+
     const text = await smartGemini(promptFor(instruction, files, name));
     const ai = parseAI(text);
     ai.reply = cleanReply(ai.reply);
