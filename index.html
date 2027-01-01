@@ -102,6 +102,14 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 <button class="action" onclick="shareApp()"><span>🎁</span>Refer & Earn</button>
 </div>
 
+<div class="sectionHead" style="margin-top:24px"><h3>Connection Mode 📡</h3><span>Buy / Sell</span></div>
+<div class="card">
+<input id="sellerHotspot" placeholder="Your hotspot name">
+<input id="sellerPrice" type="number" placeholder="Price per GB in ₦">
+<input id="sellerGb" type="number" placeholder="GB available">
+<button class="mainBtn" onclick="listHotspot()">Sell my hotspot</button>
+</div>
+<div id="sellerList"></div>
 <section id="ownerDash" class="card hidden">
 <h2>👑 Owner Dashboard</h2>
 <p>Only owner dey see this place. Normal users no see am.</p>
@@ -388,6 +396,10 @@ async function approvePR(){
   },5000);
  }catch(e){addBubble(e.message,"bot");}
 }
+window.listHotspot=function(){const name=document.getElementById("sellerHotspot").value.trim();const price=+document.getElementById("sellerPrice").value;const gb=+document.getElementById("sellerGb").value;if(!name||!price||!gb)return alert("Fill hotspot name, price and GB");const sellers=JSON.parse(localStorage.getItem("thxSellers")||"[]");sellers.push({name,price,gb,seller:(currentProfile&&currentProfile.username)||"Seller"});localStorage.setItem("thxSellers",JSON.stringify(sellers));renderSellers();};
+window.renderSellers=function(){const sellers=JSON.parse(localStorage.getItem("thxSellers")||"[]");document.getElementById("sellerList").innerHTML=sellers.map((s,i)=>'<div class="card"><strong>📡 '+s.name+'</strong><p>@'+s.seller+' • '+s.gb+'GB available</p><p>₦'+s.price+' per GB</p><button class="mainBtn" onclick="buyConnection('+i+')">Connect</button></div>').join("")||"<p>No seller yet. Be first to sell your hotspot.</p>";};
+window.buyConnection=function(i){const s=JSON.parse(localStorage.getItem("thxSellers")||"[]")[i];openSheet("Payment 💗","Pay ₦"+s.price+" for 1GB connection from "+s.name+" (@"+s.seller+"). Payment engine na next step.");};
+renderSellers();
 async function logout(){
  await db.auth.signOut();currentUser=null;currentProfile=null;
  $("ownerTools").style.display="none";$("myGeePanel").style.display="none";show("loginBox");
