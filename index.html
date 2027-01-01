@@ -363,7 +363,7 @@ async function sendToMyGee(){
   $("chatLog").appendChild(botBubble);
   typing.style.display="none";
   typing.classList.add("hidden");
-  typing.style.display="flex";typing.classList.remove("hidden");botBubble.style.display="none";const data=await callMyGee({action:"correct",instruction:note}, botBubble);typing.style.display="none";typing.classList.add("hidden");botBubble.style.display="";$("chatLog").scrollTop=99999;botBubble.scrollIntoView({block:"nearest"});
+  typing.style.display="flex";typing.classList.remove("hidden");botBubble.style.display="none";const hist=[...document.querySelectorAll("#chatLog .bubble")].slice(-8).map(b=>b.textContent).join("\n");const data=await callMyGee({action:"correct",instruction:"Previous chat:\n"+hist+"\nOwner latest message: "+note}, botBubble);typing.style.display="none";typing.classList.add("hidden");botBubble.style.display="";$("chatLog").scrollTop=99999;botBubble.scrollIntoView({block:"nearest"});
   if(data.prNumber){lastPR=data.prNumber;$("approveBtn").classList.remove("hidden");}
  }catch(e){
   typing.style.display="none";
