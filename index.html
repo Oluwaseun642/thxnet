@@ -144,9 +144,9 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 <div id="previewBanner">👁️ OWNER PREVIEW MODE</div>
 <div id="ownerTools" style="display:flex">
 <button id="previewBtn" onclick="togglePreview()">👁️ User Preview</button>
-<button id="myGeeBtn" onclick="toggleMyGee()">💬</button></div>
+<button id="myGeeBtn" style="display:none" onclick="toggleMyGee()">💬</button></div>
 
-<section id="myGeePanel"><h3>MY~GEE 💗</h3>
+<section id="myGeePanel" style="display:none"><h3>MY~GEE 💗</h3>
 <div id="myGeeAuthBox">
 <p style="font-size:12px;margin:4px 0 8px">Owner Login for MY~GEE</p>
 <input id="geeEmail" type="email" placeholder="Owner email" style="padding:10px;font-size:14px;margin-bottom:8px">
@@ -258,6 +258,8 @@ function openHome(profile){
 function updateOwnerUI(){
  const owner=!!currentProfile?.is_owner;
  $("ownerTools").style.display=owner?"flex":"none";
+ $("myGeeBtn").style.display=owner?"block":"none";
+ if(!owner)$("myGeePanel").style.display="none";
  $("ownerDash").classList.toggle("hidden",!owner||ownerPreview);
  $("roleBadge").textContent=owner&&!ownerPreview?"👑 OWNER":currentProfile?.is_premium?"⭐ PREMIUM":"THXNET HOME";
  $("roleBadge").classList.toggle("ownerBadge",owner&&!ownerPreview);
