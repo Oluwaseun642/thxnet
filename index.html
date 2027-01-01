@@ -341,7 +341,6 @@ async function sendToMyGee(){
  if(sendBtn)sendBtn.disabled=true;
  addBubble(note,"me");$("correctionNote").value="";
  const typing=$("typingIndicator");
- typing.style.display="flex";
  typing.classList.remove("hidden");
  $("chatLog").scrollTop=$("chatLog").scrollHeight;
  try{
