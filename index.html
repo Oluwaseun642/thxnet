@@ -68,6 +68,7 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 <div class="hero"><h1>THX<span>NET</span> ✨</h1><p>Connect. Trade. Grow.</p></div>
 <div class="card"><h2>Welcome 💗</h2>
 <label>Email</label><input id="email" type="email" placeholder="you@gmail.com">
+<label style="display:flex;gap:8px;align-items:center"><input id="rememberMe" type="checkbox" style="width:auto"> Remember me</label>
 <button class="mainBtn" onclick="sendCode()">Send Login Code</button>
 <div id="codeArea" class="hidden"><label>6-digit code</label>
 <input id="code" class="code" inputmode="numeric" maxlength="6" placeholder="000000">
@@ -214,6 +215,7 @@ async function pinKey(k){
 }
 async function sendCode(){
  const email=$("email").value.trim().toLowerCase();
+ if($("rememberMe").checked)localStorage.setItem("thxRememberEmail",email);else localStorage.removeItem("thxRememberEmail");
  if(!email){$("loginMsg").textContent="Enter email first.";return;}
  $("loginMsg").textContent="Sending code... ✨";
  const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
