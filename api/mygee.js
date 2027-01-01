@@ -34,19 +34,23 @@ async function verifyOwner(req) {
   return profiles[0];
 }
 
+const saysNoEdit = t =>
+  /\b(no edit|no edits|do not edit|don't edit|dont edit|only show|just show|show only)\b/i.test(t);
+
 const wantsEdit = t =>
-  /\b(change|add|remove|delete|fix|update|rewrite|move|hide|show|bigger|smaller|deploy)\b/i.test(t);
+  !saysNoEdit(t) &&
+  /\b(change|add|remove|delete|fix|update|rewrite|move|deploy|edit|replace|implement|connect|make it|make am)\b/i.test(t);
 
 const needsCode = t =>
-  wantsEdit(t) ||
-  /\b(button|color|colour|pink|gold|background|layout|code|index\.html|mygee\.js|function|file|error|bug|vercel|github|login page|floating)\b/i.test(t);
+  wantsEdit(t) || saysNoEdit(t) ||
+  /\b(button|color|colour|pink|gold|background|layout|code|index\.html|mygee\.js|function|file|error|bug|vercel|github|login page|floating|typing|dots|scroll|chatlog|addbubble|keyframes|pulse|exact line|exact lines|show me|pr|pull request|diff|hidden|classlist)\b/i.test(t);
 
 const wantsImage = t =>
   /\b(generate|create|draw|make|design)\b/i.test(t) &&
   /\b(image|picture|photo|poster|flyer|logo|banner)\b/i.test(t);
 
-async function readFiles(owner, repo) {
-  if (cache.files && Date.now() - cache.time < 300000) return cache.files;
+async function readFiles(owner, repo, forceFresh = false) {
+  if (!forceFresh && cache.files && Date.now() - cache.time < 60000) return cache.files;
   const files = {};
   for (const path of ["index.html", "api/mygee.js"]) {
     const f = await github(`/repos/${owner}/${repo}/contents/${path}?ref=main`);
@@ -57,27 +61,47 @@ async function readFiles(owner, repo) {
 }
 
 function promptFor(instruction, files, name) {
-  return `
-Normal chat maximum 3 short sentences. Greeting maximum 2 sentences. No long lecture unless owner ask explain. Ask only one next question.
+  if (!files) {
+    return `
 You are MY~GEE, private close-gee AI inside THXNET. Owner: ${name || "my gee"}.
 Speak warm Nigerian Pidgin mixed with clear English. Friendly, smart, funny small.
+Normal chat maximum 3 short sentences. Greeting maximum 2 sentences.
+No long lecture unless owner ask explain. Ask only one next question.
+Never invent facts. If unsure, talk am clear.
 THXNET purpose: hotspot internet, data, airtime, wallet and digital services ecosystem.
-${files ? `
-Read the actual code below. Answer code questions from am, no guess.
-If owner wants edit, return reply and edits.
-file fit be index.html or api/mygee.js. find must appear exactly once.
-Floating MY~GEE must work on login page and after login, but only owner fit use am.
-Never remove Supabase, login, profiles, is_owner, verifyOwner, PIN, /api/mygee, GEMINI_API_KEY, GITHUB_TOKEN.
-If no edit, edits=[].
+Owner: ${instruction}`;
+  }
+
+  return `
+You are MY~GEE, private close-gee AI inside THXNET. Owner: ${name || "my gee"}.
+Speak warm Nigerian Pidgin mixed with clear English, but accuracy pass style.
+
+CODE MODE RULES, OBEY ALL:
+1. The code below na the only truth. Search am carefully before answer.
+2. Never invent function, variable, line, PR number, or result wey no dey code below.
+3. If owner ask show exact lines, quote the exact lines only, character for character. Sentence limit no apply for code answers.
+4. If something no exist for code, talk clear: "E no exist for code." No dodge, no substitute another thing.
+5. If owner say no edit, edits must be [].
+6. Your reply never claim edit don happen, PR don create, or give PR number. Backend go add real PR info after. Talk only wetin you propose.
+7. Edit only wetin owner ask. Minimum change. No unrelated cleanup, redesign, rename, or removal.
+8. Before edit, check existing code first. If feature already exist, no duplicate am. If connection missing, connect existing parts.
+9. find must copy exact text from code below, including spaces, and must appear exactly once. If you no sure say find exact and unique, edits=[] and explain wetin block you.
+10. replace must contain full corrected version of find. Never delete a working line unless owner explicitly ask remove am or replacement clearly preserve him function.
+11. Maximum 4 edits. One file unless owner ask both.
+12. Never remove Supabase, login, profiles, is_owner, verifyOwner, PIN, /api/mygee, GEMINI_API_KEY, GITHUB_TOKEN.
+13. Floating MY~GEE must work on login page and after login, but only owner fit use am.
+14. If instruction ambiguous and different choices fit break app, edits=[] and ask one precise question.
+15. For reply, state file and exact change you propose in plain words. No claim success.
+
 ===== index.html =====
 ${files["index.html"]}
 ===== api/mygee.js =====
 ${files["api/mygee.js"]}
-` : "Reply natural and sharp. No JSON."}
-Owner: ${instruction}`;
+
+Owner instruction: ${instruction}`;
 }
 
-async function gemini(model, prompt, timeout = 25000) {
+async function gemini(model, prompt, timeout = 45000) {
   const key = clean(process.env.GEMINI_API_KEY);
   if (!key) throw new Error("GEMINI_API_KEY never enter Vercel");
   const c = new AbortController();
@@ -91,7 +115,7 @@ async function gemini(model, prompt, timeout = 25000) {
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
-            temperature: 0.5, maxOutputTokens: 8192,
+            temperature: 0.1, maxOutputTokens: 8192,
             responseMimeType: "application/json",
             responseSchema: {
               type: "OBJECT",
@@ -124,13 +148,14 @@ async function gemini(model, prompt, timeout = 25000) {
   } finally { clearTimeout(timer); }
 }
 
-async function raceGemini(prompt) {
-  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-  try {
-    return await Promise.any(models.map(m => gemini(m, prompt)));
-  } catch {
-    throw new Error("MY~GEE brain busy small, try again in 1 minute");
+async function smartGemini(prompt) {
+  let lastError;
+  for (const model of ["gemini-3.8-flash", "gemini-3.5-flash-lite"]) {
+    try { return await gemini(model, prompt); }
+    catch (e) { lastError = e; }
   }
+  console.error(lastError);
+  throw new Error("MY~GEE brain busy small, try again in 1 minute");
 }
 
 function parseAI(text) {
@@ -138,20 +163,26 @@ function parseAI(text) {
     .replace(/^```json\s*/i, "")
     .replace(/```$/i, "")
     .trim();
-  try { return JSON.parse(cleaned); } catch {}
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start >= 0 && end > start) {
-    try { return JSON.parse(cleaned.slice(start, end + 1)); } catch {}
+  let parsed = null;
+  try { parsed = JSON.parse(cleaned); } catch {}
+  if (!parsed) {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try { parsed = JSON.parse(cleaned.slice(start, end + 1)); } catch {}
+    }
   }
-  return { reply: "I read code, but my edit reply no clean. Send the instruction again make I retry am safely.", edits: [] };
+  if (!parsed || typeof parsed.reply !== "string") {
+    return { reply: "I read code, but my reply no clean, so I no make any edit. Send the instruction again make I retry am safely.", edits: [] };
+  }
+  return { reply: parsed.reply, edits: Array.isArray(parsed.edits) ? parsed.edits : [] };
 }
 
 async function streamChat(res, instruction, name) {
   const key = clean(process.env.GEMINI_API_KEY);
   if (!key) throw new Error("GEMINI_API_KEY never enter Vercel");
   const prompt = promptFor(instruction, null, name);
-  const models = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
+  const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
 
   for (const model of models) {
     const r = await fetch(
@@ -161,7 +192,7 @@ async function streamChat(res, instruction, name) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.5, maxOutputTokens: 220 }
+          generationConfig: { temperature: 0.4, maxOutputTokens: 220 }
         })
       }
     );
@@ -224,14 +255,28 @@ async function makeImage(instruction) {
   throw new Error("Image brain busy or Gemini plan never allow image yet");
 }
 
-function valid(files) {
-  return files["index.html"].length > 5000 &&
-    files["index.html"].includes("pcaxavjgygtlvtgabatt") &&
-    files["index.html"].includes("is_owner") &&
-    files["index.html"].includes("/api/mygee") &&
-    files["api/mygee.js"].includes("verifyOwner") &&
-    files["api/mygee.js"].includes("GEMINI_API_KEY") &&
-    files["api/mygee.js"].includes("export default async function handler");
+const PROTECTED = [
+  "pcaxavjgygtlvtgabatt", "is_owner", "/api/mygee",
+  "verifyOwner", "GEMINI_API_KEY", "GITHUB_TOKEN",
+  "export default async function handler"
+];
+
+function count(text, needle) {
+  return text.split(needle).length - 1;
+}
+
+function valid(before, after) {
+  if (after["index.html"].length <= 5000) return false;
+  const allBefore = before["index.html"] + before["api/mygee.js"];
+  const allAfter = after["index.html"] + after["api/mygee.js"];
+  return PROTECTED.every(token => count(allAfter, token) >= count(allBefore, token));
+}
+
+function cleanReply(reply) {
+  return String(reply || "")
+    .replace(/\bPR\s*#?\d+\b/gi, "the PR")
+    .replace(/\bpull request\s*#?\d+\b/gi, "the pull request")
+    .trim();
 }
 
 export default async function handler(req, res) {
@@ -274,24 +319,46 @@ export default async function handler(req, res) {
       return streamChat(res, instruction, name);
     }
 
-    const files = await readFiles(owner, repo);
-    const text = await raceGemini(promptFor(instruction, files, name));
+    const files = await readFiles(owner, repo, wantsEdit(instruction));
+    const text = await smartGemini(promptFor(instruction, files, name));
     const ai = parseAI(text);
-    if (!ai.edits?.length) return res.json({ reply: ai.reply });
+    ai.reply = cleanReply(ai.reply);
+
+    if (saysNoEdit(instruction)) ai.edits = [];
+
+    if (!ai.edits.length) {
+      const suffix = wantsEdit(instruction)
+        ? "\nNo edit happen, no PR create."
+        : "";
+      return res.json({ reply: ai.reply + suffix });
+    }
+
+    if (ai.edits.length > 4) {
+      return res.json({ reply: "I stop am: that edit too plenty at once. Break am into smaller instruction make I do am safely. No PR create." });
+    }
 
     const newFiles = { ...files };
     const changed = new Set();
+    let totalChangedChars = 0;
+
     for (const e of ai.edits) {
       const path = e.file === "api/mygee.js" ? "api/mygee.js" : "index.html";
-      if (!e.find || typeof e.replace !== "string") continue;
-      if (newFiles[path].split(e.find).length - 1 !== 1) {
-        return res.json({ reply: "I read code, but one edit no match exactly. Tell me exact place make I change am safely." });
+      if (!e.find || typeof e.replace !== "string" || e.find === e.replace) {
+        return res.json({ reply: "I stop am: one proposed edit empty or no change anything. No PR create." });
       }
+      if (count(newFiles[path], e.find) !== 1) {
+        return res.json({ reply: "I stop am: one edit no match exact code exactly once. No PR create. Tell me exact place make I retry safely." });
+      }
+      totalChangedChars += Math.max(e.find.length, e.replace.length);
       newFiles[path] = newFiles[path].replace(e.find, e.replace);
       changed.add(path);
     }
-    if (!changed.size || !valid(newFiles)) {
-      return res.json({ reply: "I stop that edit because e fit break login or owner protection." });
+
+    if (totalChangedChars > 6000) {
+      return res.json({ reply: "I stop am: proposed change too big for one safe edit. Break am smaller. No PR create." });
+    }
+    if (!changed.size || !valid(files, newFiles)) {
+      return res.json({ reply: "I stop that edit because e fit break login or owner protection. No PR create." });
     }
 
     const branch = `mygee-${Date.now()}`;
@@ -317,10 +384,16 @@ export default async function handler(req, res) {
       method: "POST",
       body: JSON.stringify({
         title: `MY~GEE: ${instruction.slice(0, 80)}`,
-        head: branch, base: "main", body: instruction
+        head: branch, base: "main",
+        body: `${instruction}\n\nFiles: ${[...changed].join(", ")}\nEdits: ${ai.edits.length}`
       })
     });
-    return res.json({ reply: ai.reply, prNumber: pr.number, prUrl: pr.html_url });
+
+    return res.json({
+      reply: `${ai.reply}\n✅ Backend confirm: PR #${pr.number} created, ${ai.edits.length} edit(s) for ${[...changed].join(", ")}. Check diff before approve.`,
+      prNumber: pr.number,
+      prUrl: pr.html_url
+    });
   } catch (e) {
     console.error(e);
     if (!res.headersSent) return res.status(400).json({ error: e.message || "MY~GEE failed" });
