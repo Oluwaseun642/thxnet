@@ -362,6 +362,7 @@ async function sendToMyGee(){
   if(sendBtn)sendBtn.disabled=false;
  }
 }
+window.sendToMyGee = sendToMyGee;
 }
 async function approvePR(){
  if(!lastPR)return;
