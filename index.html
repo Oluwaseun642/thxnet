@@ -350,7 +350,7 @@ async function sendToMyGee(){
   $("chatLog").appendChild(botBubble);
   typing.style.display="none";
   typing.classList.add("hidden");
-  const data=await callMyGee({action:"correct",instruction:note}, botBubble);
+  typing.style.display="flex";typing.classList.remove("hidden");botBubble.style.display="none";const data=await callMyGee({action:"correct",instruction:note}, botBubble);typing.style.display="none";typing.classList.add("hidden");botBubble.style.display="";
   if(data.prNumber){lastPR=data.prNumber;$("approveBtn").classList.remove("hidden");}
  }catch(e){
   typing.style.display="none";
