@@ -70,7 +70,7 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 <label>Email</label><input id="email" type="email" placeholder="you@gmail.com">
 <label style="display:flex;gap:8px;align-items:center"><input id="rememberMe" type="checkbox" style="width:auto"> Remember me</label>
 <button class="mainBtn" onclick="sendCode()">Send Login Code</button>
-<div id="codeArea" class="hidden"><label>6-digit code</label>
+<div id="codeArea" class="hidden">
 <input id="code" class="code" inputmode="numeric" maxlength="6" placeholder="000000">
 <button class="mainBtn" onclick="verifyCode()">Verify and Enter ✨</button></div>
 <div id="loginMsg" class="msg"></div></div></section>
@@ -405,6 +405,7 @@ window.listHotspot=function(){const name=document.getElementById("sellerHotspot"
 window.renderSellers=function(){const sellers=JSON.parse(localStorage.getItem("thxSellers")||"[]");document.getElementById("sellerList").innerHTML=sellers.map((s,i)=>'<div class="card"><strong>📡 '+s.name+'</strong><p>@'+s.seller+' • '+s.gb+'GB available</p><p>₦'+s.price+' per GB</p><button class="mainBtn" onclick="buyConnection('+i+')">Connect</button></div>').join("")||"<p>No seller yet. Be first to sell your hotspot.</p>";};
 window.buyConnection=function(i){const s=JSON.parse(localStorage.getItem("thxSellers")||"[]")[i];openSheet("Payment 💗","Pay ₦"+s.price+" for 1GB connection from "+s.name+" (@"+s.seller+"). Payment engine na next step.");};
 renderSellers();
+const rememberedEmail=localStorage.getItem("thxRememberEmail");if(rememberedEmail){$("email").value=rememberedEmail;$("rememberMe").checked=true;}
 async function logout(){
  await db.auth.signOut();currentUser=null;currentProfile=null;
  $("ownerTools").style.display="none";$("myGeePanel").style.display="none";show("loginBox");
