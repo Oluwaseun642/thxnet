@@ -304,11 +304,7 @@ async function geeLogin(){
 }
 function addBubble(text,who){
  const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;
- try{const s=localStorage.getItem("mygeeChatV1");if(s)$("chatLog").innerHTML=s;}catch(e){}
-setInterval(()=>{
-try{const c=$("chatLog");while(c.children.length>200)c.removeChild(c.firstChild);localStorage.setItem("mygeeChatV1",c.innerHTML)}
-catch(e){}},2000);
- $(" "chatLog").appendChild(d);$("chatLog").scrollTop=99999;
+ $("chatLog").appendChild(d);$("chatLog").scrollTop=99999;
 }
 async function callMyGee(payload, botBubble){
  const {data:{session}}=await db.auth.getSession();
