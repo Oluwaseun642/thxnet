@@ -65,7 +65,7 @@ input,textarea{width:100%;padding:15px;border-radius:16px;border:1px solid var(-
 
 <section id="loginBox">
 <div class="hero"><h1>THX<span>NET</span> ✨</h1><p>Connect. Trade. Grow.</p></div>
-<div class="card"><h2>Welcome 💗</h2><p>Enter email, we go send 6-digit code once.</p>
+<div class="card"><h2>Welcome 💗</h2>
 <label>Email</label><input id="email" type="email" placeholder="you@gmail.com">
 <button class="mainBtn" onclick="sendCode()">Send Login Code</button>
 <div id="codeArea" class="hidden"><label>6-digit code</label>
@@ -218,7 +218,7 @@ async function sendCode(){
  const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
  if(error){$("loginMsg").textContent=error.message;return;}
  $("codeArea").classList.remove("hidden");
- $("loginMsg").textContent="Code don send 💌";
+ $("loginMsg").textContent="Your THXNET 6-digit login code has been sent to the provided Gmail 💌";
 }
 async function verifyCode(){
  const {data,error}=await db.auth.verifyOtp({
